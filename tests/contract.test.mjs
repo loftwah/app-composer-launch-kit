@@ -11,7 +11,8 @@ import {
   escapeHTML,
 } from "../dist/modules/contract.js";
 import { zip, unzip, crc32 } from "../dist/modules/archive.js";
-import { validatePackage } from "../dist/modules/package.js";
+import { validatePackage, validatePNG } from "../dist/modules/package.js";
+import { encodeRaster } from "../dist/modules/processing.js";
 test("settings are bounded plain data and retain exact Unicode copy", () => {
   const title = "夜の信号 📻 <signal>";
   assert.equal(validateSettings({ ...DEFAULTS, title }).title, title);
@@ -265,4 +266,63 @@ test("social copy is never silently replaced by an ellipsis", async () => {
   assert.equal(poster.join(" "), "Icons, profile cards and launch assets");
   for (const line of poster)
     assert.ok(!line.includes("…") && !line.includes("..."));
+});
+
+test("opaque export preserves valid native PNGs and repairs translucent native encodes", async () => {
+  const data = Uint8Array.of(24, 48, 96, 252, 35, 59, 110, 255);
+  const image = new PNG({ width: 2, height: 1 });
+  image.data.set(data);
+  const translucent = PNG.sync.write(image);
+  image.data[3] = 255;
+  const opaque = PNG.sync.write(image);
+  const existing = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "createImageBitmap",
+  );
+  Object.defineProperty(globalThis, "createImageBitmap", {
+    configurable: true,
+    value: async () => ({ width: 2, height: 1, close() {} }),
+  });
+  try {
+    const canvas = {
+      width: 2,
+      height: 1,
+      toBlob(callback) {
+        callback(new Blob([translucent], { type: "image/png" }));
+      },
+      getContext() {
+        return { getImageData: () => ({ data }) };
+      },
+    };
+    const args = [
+      "social-1200x630.png",
+      "Social preview",
+      new AbortController().signal,
+    ];
+    await assert.rejects(validatePNG(translucent, true), /opaque background/);
+    const repaired = await encodeRaster(canvas, ...args, true);
+    await validatePNG(repaired.bytes, true);
+    assert.deepEqual(
+      PNG.sync.read(Buffer.from(repaired.bytes)).data,
+      image.data,
+    );
+    const preserved = await encodeRaster(
+      {
+        ...canvas,
+        toBlob(callback) {
+          callback(new Blob([opaque], { type: "image/png" }));
+        },
+        getContext() {
+          assert.fail("Valid native bytes must not be re-encoded");
+        },
+      },
+      ...args,
+      true,
+    );
+    assert.deepEqual(Buffer.from(preserved.bytes), opaque);
+  } finally {
+    if (existing)
+      Object.defineProperty(globalThis, "createImageBitmap", existing);
+    else delete globalThis.createImageBitmap;
+  }
 });

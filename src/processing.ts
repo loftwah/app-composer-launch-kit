@@ -9,6 +9,8 @@ import {
   escapeHTML,
   type Settings,
 } from "./contract.js";
+import { crc32 } from "./archive.js";
+import { validatePNG } from "./package.js";
 export interface Asset {
   name: string;
   purpose: string;
@@ -155,13 +157,60 @@ export function wrap(
   }
   return y;
 }
+function pngChunk(type: string, data: Uint8Array) {
+  const chunk = new Uint8Array(12 + data.length);
+  const view = new DataView(chunk.buffer);
+  view.setUint32(0, data.length);
+  chunk.set(new TextEncoder().encode(type), 4);
+  chunk.set(data, 8);
+  view.setUint32(8 + data.length, crc32(chunk.subarray(4, 8 + data.length)));
+  return chunk;
+}
+
+async function encodeRGB(canvas: HTMLCanvasElement) {
+  const { width, height } = canvas;
+  const { data } = canvas.getContext("2d")!.getImageData(0, 0, width, height);
+  const rows = new Uint8Array((width * 3 + 1) * height);
+  let source = 0,
+    output = 0;
+  for (let y = 0; y < height; y++) {
+    output++; // PNG filter 0, followed by the existing RGB channels.
+    for (let x = 0; x < width; x++) {
+      rows[output++] = data[source++];
+      rows[output++] = data[source++];
+      rows[output++] = data[source++];
+      source++;
+    }
+  }
+  const header = new Uint8Array(13);
+  const dimensions = new DataView(header.buffer);
+  dimensions.setUint32(0, width);
+  dimensions.setUint32(4, height);
+  header[8] = 8;
+  header[9] = 2; // RGB, with no alpha channel.
+  const stream = new Blob([rows])
+    .stream()
+    .pipeThrough(new CompressionStream("deflate"));
+  const compressed = new Uint8Array(await new Response(stream).arrayBuffer());
+  return new Blob(
+    [
+      new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]),
+      pngChunk("IHDR", header),
+      pngChunk("IDAT", compressed),
+      pngChunk("IEND", new Uint8Array()),
+    ],
+    { type: "image/png" },
+  );
+}
+
 export async function encodeRaster(
   canvas: HTMLCanvasElement,
   name: string,
   purpose: string,
   signal: AbortSignal,
+  opaque = false,
 ): Promise<Asset> {
-  const blob = await new Promise<Blob>((resolve, reject) =>
+  let blob = await new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(
       (value) =>
         value
@@ -175,7 +224,19 @@ export async function encodeRaster(
     ),
   );
   signal.throwIfAborted();
-  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let bytes = new Uint8Array(await blob.arrayBuffer());
+  if (opaque) {
+    try {
+      await validatePNG(bytes, true);
+    } catch {
+      // Some native encoders return translucent pixels for an opaque canvas.
+      signal.throwIfAborted();
+      blob = await encodeRGB(canvas);
+      bytes = new Uint8Array(await blob.arrayBuffer());
+      await validatePNG(bytes, true);
+    }
+    signal.throwIfAborted();
+  }
   const decoded = await createImageBitmap(blob);
   try {
     if (
@@ -280,6 +341,7 @@ export async function generate(
         "social-1200x630.png",
         "Shared link · 1200 × 630",
         signal,
+        true,
       ),
     );
   } finally {
