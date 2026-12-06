@@ -63,6 +63,21 @@ header nav [aria-current] {
   min-height: 44px;
   max-width: 100%;
 }
+@supports selector(::file-selector-button) {
+  #profile-controls input[type="file"] {
+    color: transparent;
+    padding: 0;
+  }
+  #profile-controls input[type="file"]::file-selector-button {
+    width: 100%;
+    margin: 0;
+    padding: 8px 12px;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+  }
+}
 #portrait-info,
 #banner-info {
   font-size: 1rem;
