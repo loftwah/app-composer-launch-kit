@@ -203,6 +203,9 @@ aside {
   font-size: 0.8125rem;
   line-height: 1.6;
 }
+#source-info {
+  overflow-wrap: anywhere;
+}
 .source .file-button {
   width: 100%;
   font-size: max(1rem, 1em);

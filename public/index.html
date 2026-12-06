@@ -159,14 +159,16 @@
           <section id="drop" class="source" tabindex="-1">
             <div>
               <h2>Your artwork</h2>
-              <p id="source-info">Loading the fictional Night Signal sample…</p>
+              <p id="source-info" role="status">
+                Loading the fictional Night Signal sample…
+              </p>
             </div>
             <label class="file-button"
               >Choose an image<input
                 id="source"
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
-                aria-describedby="source-status"
+                aria-describedby="source-info source-status"
             /></label>
             <p
               id="source-status"
