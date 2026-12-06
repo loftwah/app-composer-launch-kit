@@ -650,6 +650,28 @@ function theme(value: string) {
 }
 theme(savedTheme());
 
+const workbenchJumps = document.querySelector<HTMLElement>(".workbench-jumps");
+document.addEventListener("focusin", (event) => {
+  const target = event.target;
+  if (
+    !workbenchJumps ||
+    !(target instanceof HTMLElement) ||
+    !target.matches(":focus-visible") ||
+    workbenchJumps.contains(target) ||
+    target.closest("dialog") ||
+    getComputedStyle(workbenchJumps).position !== "sticky"
+  )
+    return;
+  const rail = workbenchJumps.getBoundingClientRect();
+  const control = target.getBoundingClientRect();
+  if (rail.top <= 0 && control.top < rail.bottom + 8 && control.bottom >= 0) {
+    window.scrollBy({
+      top: control.top - rail.bottom - 8,
+      behavior: "instant",
+    });
+  }
+});
+
 const materialKey = "launch-kit:control-material";
 const materialButton = $("solid-controls");
 function setSolidControls(solid: boolean) {

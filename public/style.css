@@ -1054,10 +1054,8 @@ button.swatch[aria-pressed="true"] {
   background: var(--surface);
 }
 
-#drop,
-#preview-heading,
-#package {
-  scroll-margin-block-start: 7.25rem;
+:root:has(.workbench-jumps) {
+  scroll-padding-block-start: 7.25rem;
 }
 
 @supports (backdrop-filter: blur(1px)) {
@@ -1073,10 +1071,8 @@ button.swatch[aria-pressed="true"] {
   .workbench-jumps {
     position: static;
   }
-  #drop,
-  #preview-heading,
-  #package {
-    scroll-margin-block-start: 1rem;
+  :root:has(.workbench-jumps) {
+    scroll-padding-block-start: 1rem;
   }
 }
 
