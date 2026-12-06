@@ -32,10 +32,26 @@ header nav [aria-current] {
 }
 .profile-controls legend {
   float: none;
+  font-size: 1.0625rem;
   margin-bottom: 16px;
 }
 .profile-controls fieldset {
+  min-inline-size: 0;
   padding-block: 24px;
+}
+.profile-controls label,
+#recipe-status {
+  font-size: 0.8125rem;
+}
+.profile-controls .file-button {
+  font-size: 1rem;
+  text-align: center;
+}
+.profile-controls .colours {
+  flex-wrap: wrap;
+}
+.profile-controls .colours label {
+  flex-basis: 5em;
 }
 #profile-controls input[type="file"] {
   font: inherit;
@@ -44,6 +60,8 @@ header nav [aria-current] {
 }
 #profile-controls input[type="file"]::file-selector-button {
   font: inherit;
+  min-height: 44px;
+  max-width: 100%;
 }
 #portrait-info,
 #banner-info {
@@ -88,7 +106,7 @@ header nav [aria-current] {
   min-height: 120px;
 }
 #feed {
-  width: 300px;
+  width: min(300px, 100%);
   margin-top: 20px;
 }
 #comparisons {
