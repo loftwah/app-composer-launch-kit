@@ -1049,6 +1049,20 @@ button.swatch[aria-pressed="true"] {
   display: none;
 }
 
+.workbench-jumps .material-check {
+  inline-size: 6px;
+  block-size: 10px;
+  margin-inline-end: 8px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  visibility: hidden;
+}
+
+.workbench-jumps button[aria-pressed="true"] .material-check {
+  visibility: visible;
+}
+
 .workbench-jumps a:hover,
 .workbench-jumps button[aria-pressed="true"] {
   background: var(--surface);
