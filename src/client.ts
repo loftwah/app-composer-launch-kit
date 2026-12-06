@@ -649,6 +649,28 @@ function theme(value: string) {
   $("theme").setAttribute("aria-pressed", String(value === "dark"));
 }
 theme(savedTheme());
+
+const materialKey = "launch-kit:control-material";
+const materialButton = $("solid-controls");
+function setSolidControls(solid: boolean) {
+  document.documentElement.dataset.material = solid ? "solid" : "system";
+  materialButton.setAttribute("aria-pressed", String(solid));
+}
+try {
+  setSolidControls(localStorage.getItem(materialKey) === "solid");
+} catch {
+  setSolidControls(false);
+}
+materialButton.hidden = false;
+materialButton.addEventListener("click", () => {
+  const solid = materialButton.getAttribute("aria-pressed") !== "true";
+  setSolidControls(solid);
+  try {
+    localStorage.setItem(materialKey, solid ? "solid" : "system");
+  } catch {
+    // The control still works on this page when browser storage is unavailable.
+  }
+});
 $("theme").addEventListener("click", () => {
   const next =
     document.documentElement.dataset.theme === "dark" ? "light" : "dark";
