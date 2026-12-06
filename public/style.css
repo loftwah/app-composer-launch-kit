@@ -200,12 +200,13 @@ aside {
 }
 .source p {
   margin: 0 0 16px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.6;
 }
 .source .file-button {
   width: 100%;
   font-size: max(1rem, 1em);
+  text-align: center;
 }
 .file-button {
   position: relative;
@@ -231,6 +232,8 @@ aside {
 .source > .text-button {
   display: flex;
   width: fit-content;
+  font-size: 0.875rem;
+  text-align: left;
 }
 .source .privacy {
   margin: 8px 0 0;
