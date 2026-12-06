@@ -34,7 +34,7 @@ let source: Source | undefined,
   timer: ReturnType<typeof setTimeout>,
   urls: string[] = [],
   expectedSource: string | undefined;
-let settings: Settings = { ...DEFAULTS };
+let settings: Settings = { ...DEFAULTS, background: "#ffffff" };
 // Export readiness belongs to one exact source and one exact settings object.
 // Remember both with the ready files so a refused or cancelled source read can
 // restore that package only while it still is the one on screen.
