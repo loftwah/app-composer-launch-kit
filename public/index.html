@@ -131,6 +131,23 @@
           /><span>A banner-led introduction</span></a
         >
       </section>
+      <nav class="workbench-jumps" aria-label="Workbench sections">
+        <div>
+          <a href="#drop">Artwork</a>
+          <a href="#preview-heading">Previews</a>
+          <a href="#package">Package</a>
+        </div>
+        <button
+          id="solid-controls"
+          class="secondary"
+          type="button"
+          aria-label="Solid controls"
+          aria-pressed="false"
+          hidden
+        >
+          Solid
+        </button>
+      </nav>
       <div
         class="mobile-preview"
         data-image="social-1200x630.png"
@@ -138,7 +155,7 @@
       ></div>
       <div class="workspace">
         <aside aria-label="Identity controls">
-          <section id="drop" class="source">
+          <section id="drop" class="source" tabindex="-1">
             <div>
               <h2>Your artwork</h2>
               <p id="source-info">Loading the fictional Night Signal sample…</p>
@@ -370,7 +387,7 @@ A purple analogue radio tuning in beside a curious moth.</textarea>
           <ul id="warnings" class="warnings" aria-label="Output guidance"></ul>
           <section class="identity-preview" aria-labelledby="preview-heading">
             <div class="section-heading">
-              <h2 id="preview-heading">See where it lands.</h2>
+              <h2 id="preview-heading" tabindex="-1">See where it lands.</h2>
               <label class="check"
                 ><input type="checkbox" id="surround" />Light
                 surroundings</label
@@ -458,7 +475,7 @@ A purple analogue radio tuning in beside a curious moth.</textarea>
               </p>
             </div>
           </section>
-          <section id="package" class="package">
+          <section id="package" class="package" tabindex="-1">
             <h2>Take the actual files.</h2>
             <p>
               Nine checked PNGs, a web manifest, HTML markup, reusable
