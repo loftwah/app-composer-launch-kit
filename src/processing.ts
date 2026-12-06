@@ -250,7 +250,8 @@ export async function generate(
   const canvas = document.createElement("canvas");
   canvas.width = 1200;
   canvas.height = 630;
-  const ctx = canvas.getContext("2d")!;
+  // The package contract requires every social pixel to be opaque.
+  const ctx = canvas.getContext("2d", { alpha: false })!;
   ctx.fillStyle = s.background;
   ctx.fillRect(0, 0, 1200, 630);
   if (s.layout === "split") {
