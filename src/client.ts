@@ -444,7 +444,11 @@ async function sample(
   clearTimeout(timer);
   const sampleRevision = revision,
     { url, settings: preset } = SAMPLES[kind];
+  const token = { keep };
+  reading = token;
   sourceMessage();
+  status.textContent = "Opening the fictional sample…";
+  $<HTMLButtonElement>("cancel").hidden = false;
   try {
     const response = await fetch(url, { signal: controller.signal });
     if (!response.ok)
@@ -469,6 +473,10 @@ async function sample(
       );
     }
   } finally {
+    if (reading === token) {
+      reading = undefined;
+      $<HTMLButtonElement>("cancel").hidden = true;
+    }
     if (action === "initial-sample") loadingInitialSample = false;
   }
 }
