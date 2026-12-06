@@ -385,8 +385,12 @@ async function choose(
       }
     }
     if (!sourceIsSample) altIsSampleCopy = false;
-    $("source-info").textContent =
-      `${sourceIsSample ? "Fictional sample · " : ""}${next.format} · ${next.width} × ${next.height}px`;
+    const imageDetails = `${next.format} · ${next.width} × ${next.height}px`;
+    let sourceLabel = imageDetails;
+    if (sourceIsSample) sourceLabel = `Fictional sample · ${imageDetails}`;
+    else if (blob instanceof File)
+      sourceLabel = `${blob.name} · selected locally · ${imageDetails}`;
+    $("source-info").textContent = sourceLabel;
     await render();
   } catch (error) {
     if (current === revision) {
