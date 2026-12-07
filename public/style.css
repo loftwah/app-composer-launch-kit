@@ -129,12 +129,18 @@ header {
   padding-block: 22px;
 }
 .wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   color: var(--ink);
   font-size: 22px;
   font-weight: 700;
   line-height: 1.2;
 }
-.wordmark span {
+.wordmark img {
+  flex: none;
+}
+.wordmark small {
   display: block;
   color: var(--muted);
   font-size: 12px;
