@@ -13,7 +13,6 @@ header nav [aria-current] {
   grid-template-columns: minmax(0, 1fr) 340px;
   gap: 48px;
   align-items: start;
-  border-top: 1px solid var(--line);
   padding-top: 30px;
 }
 .live-preview {
@@ -146,7 +145,6 @@ header nav [aria-current] {
 }
 .finished,
 .publication-help {
-  border-top: 1px solid var(--line);
   margin-top: 56px;
   padding-top: 32px;
 }

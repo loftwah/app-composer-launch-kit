@@ -127,7 +127,6 @@ header {
   justify-content: space-between;
   align-items: center;
   padding-block: 22px;
-  border-bottom: 1px solid var(--line);
 }
 .wordmark {
   color: var(--ink);
@@ -185,7 +184,6 @@ h1 {
   display: grid;
   grid-template-columns: 320px minmax(0, 1fr);
   gap: 48px;
-  border-top: 1px solid var(--line);
   padding-top: 28px;
 }
 aside {
@@ -193,7 +191,6 @@ aside {
 }
 .source {
   padding-bottom: 24px;
-  border-bottom: 1px solid var(--line);
 }
 .source h2 {
   margin: 0 0 8px;
@@ -250,7 +247,6 @@ fieldset {
   padding: 24px 0;
   margin: 0;
   border: 0;
-  border-bottom: 1px solid var(--line);
 }
 legend {
   float: left;
@@ -481,7 +477,6 @@ h2 {
 .package {
   padding-top: 30px;
   margin-top: 30px;
-  border-top: 1px solid var(--line);
 }
 .icon-line {
   display: flex;
@@ -574,7 +569,6 @@ h2 {
   justify-content: space-between;
   gap: 14px;
   padding: 12px 0;
-  border-bottom: 1px solid var(--line);
   font-size: 0.8125rem;
 }
 .asset-row > div {
@@ -622,7 +616,6 @@ pre {
 footer {
   padding-block: 48px;
   margin-top: 48px;
-  border-top: 1px solid var(--line);
   font-size: 12px;
   line-height: 1.8;
   color: var(--muted);
@@ -724,7 +717,6 @@ footer {
     margin-block: 0;
   }
   .preview-column {
-    border-top: 1px solid var(--line);
     padding-top: 18px;
   }
   .section-heading {
@@ -880,7 +872,6 @@ button.text-button:hover {
   align-items: center;
   margin-block: 30px 36px;
   padding-block: 26px;
-  border-block: 1px solid var(--line);
 }
 .edge-study-copy p {
   max-width: 65ch;
