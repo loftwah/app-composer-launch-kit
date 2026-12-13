@@ -1232,7 +1232,7 @@ button.swatch[aria-pressed="true"] {
   }
 }
 
-@media screen and (forced-colors: none) and (prefers-contrast: no-preference) and (prefers-reduced-transparency: no-preference) {
+@media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
   :root:not([data-material="solid"]) {
     --sky-base: #15151c;
     --wash: #312842;
