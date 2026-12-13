@@ -1224,3 +1224,20 @@ button.swatch[aria-pressed="true"] {
     box-shadow: 0 14px 30px -7px var(--drop);
   }
 }
+@media (max-width: 420px) {
+  header:has(.app-tools) {
+    padding-inline: 12px;
+    gap: 8px;
+  }
+  header .app-tools {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  header .app-tools [data-open-apps] {
+    padding-inline: 10px;
+  }
+  header .wordmark {
+    gap: 6px;
+    font-size: 18px;
+  }
+}
