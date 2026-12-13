@@ -1105,14 +1105,11 @@ button.swatch[aria-pressed="true"] {
 @media screen and (forced-colors: none) and (prefers-contrast: no-preference) and (prefers-reduced-transparency: no-preference) {
   :root:not([data-material="solid"]) {
     --lens: #100d29c9;
-    --flare: #ff327b;
-    --laser: #16faff;
     --glass-ink: #fff;
     --muted: #e2e0f8;
     --composer-accent: #ffb47e;
     --veil: linear-gradient(90deg, #0803249e, #1106326e 65%, #15031d24);
     --drop: #0303188c;
-    --shine: #ffffffab;
     --sky:
       radial-gradient(
         ellipse 106% 38% at 16% -10%,
@@ -1160,12 +1157,7 @@ button.swatch[aria-pressed="true"] {
         #ffffff15 66.35%,
         transparent 67%
       );
-    --rim:
-      inset 0 1px 0 var(--shine), inset 1px 0 0 #62faffb3,
-      inset -1px -1px 0 #ff74ddba, inset 0 -4px 16px #722bff24;
-    --float:
-      -7px 7px 25px -15px #00daffbf, 11px 16px 36px -18px #ff1679ad,
-      0 21px 35px -14px var(--drop);
+    --float: 0 18px 40px -18px var(--drop);
   }
   :root:not([data-material="solid"])[data-theme="light"] {
     --lens: #ffffffd9;
@@ -1173,7 +1165,6 @@ button.swatch[aria-pressed="true"] {
     --muted: #393254;
     --composer-accent: #913200;
     --veil: linear-gradient(90deg, #ffffff80, #ffffff3d);
-    --shine: #fff;
     --drop: #44237343;
     --sky:
       radial-gradient(
@@ -1201,8 +1192,6 @@ button.swatch[aria-pressed="true"] {
       #af70ff1a 68%,
       #ff46982d
     );
-    --rim:
-      inset 0 2px 0 #fff, inset 1px 0 0 #00c0ff99, inset -1px -1px 0 #f044a387;
   }
   :root:not([data-material="solid"]) body {
     background-image: var(--veil), var(--sky);
@@ -1218,7 +1207,7 @@ button.swatch[aria-pressed="true"] {
       dialog
     ) {
     background: var(--refraction), var(--lens);
-    box-shadow: var(--rim), var(--float);
+    box-shadow: var(--float);
     -webkit-backdrop-filter: blur(24px) saturate(165%);
     backdrop-filter: blur(24px) saturate(165%);
   }
@@ -1230,15 +1219,7 @@ button.swatch[aria-pressed="true"] {
       .profile-controls button:not(.preset)
     ):not(:disabled, [aria-pressed="true"]) {
     border-radius: 14px;
-    background-image: linear-gradient(
-      165deg,
-      #fff5,
-      transparent 52%,
-      #d22eff1c
-    );
-    box-shadow:
-      var(--rim),
-      0 6px 14px -4px var(--drop);
+    box-shadow: 0 6px 14px -4px var(--drop);
   }
   @media (hover: hover) {
     :root:not([data-material="solid"])
@@ -1248,10 +1229,7 @@ button.swatch[aria-pressed="true"] {
         .primary-actions button,
         .profile-controls button:not(.preset)
       ):not(:disabled):hover {
-      box-shadow:
-        var(--rim),
-        -4px 5px 16px -5px var(--laser),
-        5px 6px 18px -5px var(--flare);
+      box-shadow: 0 10px 22px -6px var(--drop);
     }
   }
   @media (prefers-reduced-motion: no-preference) {
@@ -1468,14 +1446,6 @@ button.swatch[aria-pressed="true"] {
 
 @media screen and (forced-colors: none) and (prefers-contrast: no-preference) and (prefers-reduced-transparency: no-preference) {
   :root:not([data-material="solid"]) {
-    --prism: linear-gradient(
-      102deg,
-      #25fff6,
-      #5a8fff 28%,
-      #f86cff 54%,
-      #ff5392 81%,
-      #fff1bd
-    );
     --ribbon:
       radial-gradient(
         ellipse 94% 84% at 83% 110%,
@@ -1497,40 +1467,10 @@ button.swatch[aria-pressed="true"] {
     background-size: 100% clamp(58rem, 110vh, 100rem);
     background-repeat: repeat-y;
   }
-  :root:not([data-material="solid"]) :is(.workspace aside, .profile-controls) {
-    isolation: isolate;
-    position: relative;
-    background-image: var(--refraction);
-    box-shadow:
-      var(--rim),
-      var(--float),
-      inset 0 0 35px #f867ff29;
-  }
-  :root:not([data-material="solid"])
-    :is(.workspace aside, .profile-controls)::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    padding: 2px;
-    border-radius: inherit;
-    pointer-events: none;
-    background: var(--prism) 0 0 / 190% 100%;
-    mask:
-      linear-gradient(#000 0 0) content-box exclude,
-      linear-gradient(#000 0 0);
-  }
   :root:not([data-material="solid"]) :is(.profile-entry img) {
-    box-shadow:
-      0 0 0 2px #ffffff96,
-      -6px 7px 0 #05eff2,
-      7px 10px 0 #ff5392,
-      0 22px 34px -8px var(--drop);
+    box-shadow: var(--float);
   }
   @media (prefers-reduced-motion: no-preference) {
-    :root:not([data-material="solid"])
-      :is(.workspace aside, .profile-controls)::before {
-      animation: spectral-edge 2.4s cubic-bezier(0.16, 0.82, 0.26, 1) both;
-    }
     :root:not([data-material="solid"]) :is(.profile-entry img) {
       transition:
         transform 0.5s cubic-bezier(0.16, 0.85, 0.25, 1.1),
@@ -1543,20 +1483,23 @@ button.swatch[aria-pressed="true"] {
         :is(.profile-entry img) {
         transform: perspective(55rem) translateY(-5px) rotateY(-6deg)
           rotateZ(-1.5deg);
-        box-shadow:
-          0 0 0 2px #ffffffb3,
-          -12px 12px 0 #00f5fd,
-          9px 15px 0 #ff5392,
-          0 24px 38px -6px var(--drop);
       }
     }
   }
-  @keyframes spectral-edge {
-    from {
-      background-position: 0 0;
-    }
-    to {
-      background-position: 100% 0;
-    }
+}
+
+@media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
+  :root body :is(.workbench-jumps, .comparison, .file-button, dialog, kbd),
+  :root
+    body
+    button:not(
+      [aria-pressed="true"],
+      [aria-selected="true"],
+      [aria-current],
+      .selected,
+      .active
+    ),
+  #app-navigation button[data-close-apps] {
+    border-color: transparent;
   }
 }
