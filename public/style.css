@@ -1108,6 +1108,7 @@ button.swatch[aria-pressed="true"] {
     --glass-ink: #fff;
     --muted: #e2e0f8;
     --composer-accent: #ffb47e;
+    --sky-base: #090520;
     --veil: linear-gradient(90deg, #0803249e, #1106326e 65%, #15031d24);
     --drop: #0303188c;
     --sky:
@@ -1164,6 +1165,7 @@ button.swatch[aria-pressed="true"] {
     --glass-ink: #160a35;
     --muted: #393254;
     --composer-accent: #913200;
+    --sky-base: #f4f2ff;
     --veil: linear-gradient(90deg, #ffffff80, #ffffff3d);
     --drop: #44237343;
     --sky:
@@ -1192,11 +1194,6 @@ button.swatch[aria-pressed="true"] {
       #af70ff1a 68%,
       #ff46982d
     );
-  }
-  :root:not([data-material="solid"]) body {
-    background-image: var(--veil), var(--sky);
-    background-size: 100% clamp(60rem, 110vh, 94rem);
-    background-repeat: no-repeat;
   }
   :root:not([data-material="solid"])
     :is(
@@ -1463,9 +1460,12 @@ button.swatch[aria-pressed="true"] {
       );
   }
   :root:not([data-material="solid"]) body {
-    background-image: var(--veil), var(--ribbon), var(--sky);
-    background-size: 100% clamp(58rem, 110vh, 100rem);
-    background-repeat: repeat-y;
+    background-color: var(--sky-base);
+    background-image:
+      linear-gradient(transparent 65%, var(--sky-base) 99%), var(--veil),
+      var(--ribbon), var(--sky);
+    background-size: 100% clamp(58rem, 110svh, 100rem);
+    background-repeat: no-repeat;
   }
   :root:not([data-material="solid"]) :is(.profile-entry img) {
     box-shadow: var(--float);
