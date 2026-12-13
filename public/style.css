@@ -1354,3 +1354,209 @@ button.swatch[aria-pressed="true"] {
     font-size: 18px;
   }
 }
+
+@media screen {
+  main .intro {
+    padding-block: 18px;
+    gap: 18px;
+  }
+  main .intro h1 {
+    text-wrap: balance;
+    max-width: none;
+    font-size: clamp(31px, 3.6vw, 56px);
+    margin-bottom: 10px;
+  }
+  main .intro h1 br {
+    display: none;
+  }
+  main .intro p {
+    max-width: 65ch;
+    line-height: 1.4;
+  }
+  main .task-nav {
+    gap: 8px 20px;
+    padding-top: 14px;
+  }
+  main .workspace,
+  main .profile-workspace {
+    padding-top: 10px;
+  }
+  main .profile-entry {
+    margin: 0 0 14px;
+    align-items: start;
+  }
+  main .profile-entry a {
+    min-width: 0;
+  }
+  main .profile-entry img {
+    margin-bottom: 15px;
+  }
+  main .workbench-jumps {
+    margin: 12px 0 4px;
+  }
+  main .live-preview .feedback {
+    margin: 8px 0;
+  }
+  main .workspace aside {
+    align-self: start;
+  }
+  @media (min-width: 1000px) {
+    main#workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      gap: 4px 38px;
+    }
+    main#workspace > :not(.intro, .profile-entry) {
+      grid-column: 1/-1;
+    }
+    main#workspace .intro {
+      display: block;
+    }
+    main#workspace .primary-actions {
+      flex-direction: row;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    main#workspace .profile-entry {
+      align-self: center;
+      margin: 0;
+      gap: 18px;
+    }
+    main#workspace .profile-entry a:nth-child(2) {
+      margin-top: 26px;
+    }
+    main .profile-workspace {
+      grid-template-columns: minmax(0, 1fr) minmax(340px, 34%);
+      gap: 30px;
+    }
+  }
+  @media (max-width: 730px) {
+    main .intro h1 {
+      font-size: clamp(28px, 7.7vw, 38px);
+    }
+    main .primary-actions {
+      margin-top: 12px;
+      gap: 8px;
+      align-items: center;
+    }
+    main .task-nav {
+      font-size: 13px;
+    }
+    main .mobile-preview {
+      width: min(58%, 218px);
+      margin: 12px auto;
+    }
+    main .profile-entry {
+      gap: 16px;
+    }
+    main .profile-entry span {
+      display: block;
+      line-height: 1.25;
+    }
+    main .workbench-jumps :is(button, a) {
+      font-size: 13px;
+      padding-inline: 6px;
+    }
+    main .source {
+      gap: 8px;
+    }
+    main .live-preview .actions {
+      margin-bottom: 8px;
+    }
+  }
+}
+
+@media screen and (forced-colors: none) and (prefers-contrast: no-preference) and (prefers-reduced-transparency: no-preference) {
+  :root:not([data-material="solid"]) {
+    --prism: linear-gradient(
+      102deg,
+      #25fff6,
+      #5a8fff 28%,
+      #f86cff 54%,
+      #ff5392 81%,
+      #fff1bd
+    );
+    --ribbon:
+      radial-gradient(
+        ellipse 94% 84% at 83% 110%,
+        transparent 75%,
+        #f867ff29 87%,
+        #ff9dda88 88%,
+        transparent 88.6%
+      ),
+      radial-gradient(
+        ellipse 79% 108% at -25% -55%,
+        transparent 78%,
+        #21ffe43d 92%,
+        #adfffb88 92.6%,
+        transparent 93%
+      );
+  }
+  :root:not([data-material="solid"]) body {
+    background-image: var(--veil), var(--ribbon), var(--sky);
+    background-size: 100% clamp(58rem, 110vh, 100rem);
+    background-repeat: repeat-y;
+  }
+  :root:not([data-material="solid"]) :is(.workspace aside, .profile-controls) {
+    isolation: isolate;
+    position: relative;
+    background-image: var(--refraction);
+    box-shadow:
+      var(--rim),
+      var(--float),
+      inset 0 0 35px #f867ff29;
+  }
+  :root:not([data-material="solid"])
+    :is(.workspace aside, .profile-controls)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 2px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: var(--prism) 0 0 / 190% 100%;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+  :root:not([data-material="solid"]) :is(.profile-entry img) {
+    box-shadow:
+      0 0 0 2px #ffffff96,
+      -6px 7px 0 #05eff2,
+      7px 10px 0 #ff5392,
+      0 22px 34px -8px var(--drop);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-material="solid"])
+      :is(.workspace aside, .profile-controls)::before {
+      animation: spectral-edge 2.4s cubic-bezier(0.16, 0.82, 0.26, 1) both;
+    }
+    :root:not([data-material="solid"]) :is(.profile-entry img) {
+      transition:
+        transform 0.5s cubic-bezier(0.16, 0.85, 0.25, 1.1),
+        box-shadow 0.4s;
+    }
+    @media (hover: hover) {
+      :root:not([data-material="solid"])
+        .profile-entry
+        a:is(:hover, :focus-visible)
+        :is(.profile-entry img) {
+        transform: perspective(55rem) translateY(-5px) rotateY(-6deg)
+          rotateZ(-1.5deg);
+        box-shadow:
+          0 0 0 2px #ffffffb3,
+          -12px 12px 0 #00f5fd,
+          9px 15px 0 #ff5392,
+          0 24px 38px -6px var(--drop);
+      }
+    }
+  }
+  @keyframes spectral-edge {
+    from {
+      background-position: 0 0;
+    }
+    to {
+      background-position: 100% 0;
+    }
+  }
+}
