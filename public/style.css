@@ -1499,6 +1499,7 @@ button.swatch[aria-pressed="true"] {
       .selected,
       .active
     ),
+  #theme,
   #app-navigation button[data-close-apps] {
     border-color: transparent;
   }
