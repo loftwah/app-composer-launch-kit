@@ -27,10 +27,24 @@ export async function verifyStaticAssets({
     const results = await Promise.all(
       pending.map(async (asset) => {
         try {
-          const response = await fetchImpl(new URL(asset.path, origin), {
+          const url = new URL(asset.path, origin);
+          const options = {
+            redirect: "manual",
             headers: { "Cache-Control": "no-cache" },
             signal: AbortSignal.timeout(10000),
-          });
+          };
+          let response = await fetchImpl(url, options);
+          // Static hosting may canonicalise profile.html to /profile. Do not
+          // follow another host or accept an unrelated page as release proof.
+          if (
+            asset.path === "/profile.html" &&
+            [301, 302, 307, 308].includes(response.status)
+          ) {
+            const next = new URL(response.headers.get("location"), url);
+            if (next.href !== new URL("/profile", origin).href)
+              throw Error("Unexpected profile redirect");
+            response = await fetchImpl(next, options);
+          }
           if (!response.ok) throw Error(`HTTP ${response.status}`);
           if (
             asset.type &&
@@ -41,7 +55,8 @@ export async function verifyStaticAssets({
             asset.csp &&
             !response.headers
               .get("content-security-policy")
-              ?.includes("connect-src 'self'")
+              ?.split(";")
+              .some((rule) => rule.trim() === "connect-src 'self'")
           )
             throw Error("static CSP boundary missing");
           if (

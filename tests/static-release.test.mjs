@@ -68,3 +68,50 @@ test("permanent byte, MIME or CSP mismatch never passes bounded propagation chec
     assert.equal(calls, 2);
   }
 });
+
+test("profile accepts its canonical route and refuses other destinations before fetching", async () => {
+  const origin = "https://example.test";
+  for (const location of [
+    "/profile",
+    "/other",
+    "https://elsewhere.test/profile",
+  ]) {
+    const urls = [];
+    const check = verifyStaticAssets({
+      origin,
+      assets: [{ path: "/profile.html", bytes }],
+      attempts: 1,
+      fetchImpl: async (url, options) => {
+        assert.equal(options.redirect, "manual");
+        urls.push(url.href);
+        if (urls.length === 1)
+          return new Response(null, { status: 307, headers: { location } });
+        return new Response(bytes);
+      },
+    });
+    if (location === "/profile") {
+      await check;
+      assert.deepEqual(urls, [origin + "/profile.html", origin + "/profile"]);
+    } else {
+      await assert.rejects(check, /Unexpected profile redirect/);
+      assert.deepEqual(urls, [origin + "/profile.html"]);
+    }
+  }
+});
+test("profile refuses a policy with additional network destinations", async () => {
+  await assert.rejects(
+    verifyStaticAssets({
+      origin: "https://example.test",
+      assets: [{ path: "/profile.html", bytes, csp: true }],
+      attempts: 1,
+      fetchImpl: async () =>
+        new Response(bytes, {
+          headers: {
+            "content-security-policy":
+              "default-src 'none'; connect-src 'self' https://elsewhere.test",
+          },
+        }),
+    }),
+    /CSP boundary missing/,
+  );
+});

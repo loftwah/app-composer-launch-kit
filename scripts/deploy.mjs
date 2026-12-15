@@ -86,6 +86,8 @@ const paths = [
   "/modules/client.js",
   "/modules/processing.js",
   "/profile.html",
+  "/style.css",
+  "/profile.css",
   "/modules/profile.js",
   "/modules/profile-client.js",
   "/modules/font-coverage.js",
@@ -97,7 +99,10 @@ const paths = [
     "night-signal-music",
     "field-notes-editorial",
     "night-signal-artwork",
-  ].map((name) => `/examples/${name}.png`),
+  ].flatMap((name) => [`/examples/${name}.png`, `/examples/${name}.json`]),
+  "/examples/field-landscape.png",
+  "/examples/night-signal-art.png",
+  "/examples/night-signal-optional-art.png",
 ];
 
 let target = null;
@@ -118,7 +123,11 @@ try {
       bytes: readFileSync(path === "/" ? "dist/index.html" : "dist" + path),
       ...(path.endsWith(".png") ? { type: "image/png" } : {}),
       ...(path.endsWith(".webp") ? { type: "image/webp" } : {}),
-      ...(path === "/" ? { csp: true } : {}),
+      ...(path.endsWith(".css") ? { type: "text/css" } : {}),
+      ...(path.endsWith(".json") ? { type: "application/json" } : {}),
+      ...(path === "/" || path === "/profile.html"
+        ? { csp: true, type: "text/html" }
+        : {}),
     }));
   });
 
