@@ -8,16 +8,18 @@
     "node": ">=22.12 <23"
   },
   "scripts": {
-    "dev": "pnpm build && wrangler dev --port 4393",
+    "dev": "node scripts/build.mjs && cf dev --port 4393",
     "check": "tsc --noEmit && prettier --check src scripts tests public/*.html public/*.css && pnpm test",
     "format": "prettier --write src scripts tests public/*.html public/*.css",
-    "test": "node scripts/build.mjs && node --test tests/*.test.mjs",
-    "build": "node scripts/build.mjs",
+    "test": "pnpm build && node --test tests/*.test.mjs",
+    "build": "node scripts/build.mjs && cf build --mode production",
     "deploy": "node scripts/deploy.mjs",
     "render": "node scripts/profile-render.mjs",
-    "presets": "node scripts/profile-presets.mjs"
+    "presets": "node scripts/profile-presets.mjs",
+    "generate-types": "cf workers types && tsc --ignoreConfig --noEmit --skipLibCheck --strict --module nodenext --target es2024 cloudflare.config.ts wrangler.config.ts .cloudflare/types/index.d.ts"
   },
   "devDependencies": {
+    "cf": "1.1.0",
     "playwright": "1.65.1",
     "pngjs": "7.0.0",
     "prettier": "3.10.1",

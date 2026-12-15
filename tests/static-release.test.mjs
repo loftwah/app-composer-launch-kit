@@ -115,3 +115,29 @@ test("profile refuses a policy with additional network destinations", async () =
     /CSP boundary missing/,
   );
 });
+import { checkTarget } from "../scripts/lib/cf-static.mjs";
+import { readFileSync } from "node:fs";
+test("only the reviewed cf production output can replace Launch Kit", () => {
+  const root = ".cloudflare/output/v1/";
+  const output = JSON.parse(readFileSync(root + "config.json"));
+  const worker = JSON.parse(
+    readFileSync(root + "workers/default/worker.config.json"),
+  );
+  checkTarget(output, worker);
+  for (const change of [
+    { previewUrls: true },
+    { bindings: [{ type: "d1" }] },
+    { name: "test" },
+    { assets: {} },
+    { routes: ["example.com/*"] },
+    { main: "worker.js" },
+  ]) {
+    assert.throws(() => checkTarget(output, { ...worker, ...change }));
+  }
+  assert.throws(() =>
+    checkTarget({ ...output, settings: { accountId: "other" } }, worker),
+  );
+  assert.throws(() =>
+    checkTarget({ ...output, buildContext: { mode: "development" } }, worker),
+  );
+});

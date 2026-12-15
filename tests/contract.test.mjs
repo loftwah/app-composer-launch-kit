@@ -217,7 +217,9 @@ test("independent public contract describes static browser-local capabilities tr
     "identity:prepare-local",
     "identity:export-local",
   ]);
-  const cfg = JSON.parse(readFileSync("wrangler.jsonc"));
+  const cfg = JSON.parse(
+    readFileSync(".cloudflare/output/v1/workers/default/worker.config.json"),
+  );
   assert.equal(cfg.main, undefined);
   assert.equal(cfg.d1_databases, undefined);
   assert.equal(cfg.r2_buckets, undefined);

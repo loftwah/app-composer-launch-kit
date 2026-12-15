@@ -22,7 +22,9 @@ An explicit Continue action downloads the ZIP and opens Composer's `/init/launch
 
 The standalone editor is served from `https://composer-launch-kit.loftwah.workers.dev/`, the supported public origin. Its public pages self-canonicalise there; `robots.txt` points at the matching `sitemap.xml`. No custom domain is configured for this deployment.
 
-## Release
+## Local checks and release
+
+Run `pnpm dev` for the local editor on port 4393. Run `pnpm generate-types` to check both configuration files and `pnpm build` for the production Build Output. Preview the upload with `pnpm exec cf deploy --mode production --prebuilt --no-provision --dry-run`. The pinned cf CLI owns development, build and upload. Wrangler bundles the static files from `dist`. The guard checks the generated production account, Worker settings and every packaged file against the tested build. To roll back a release, revert its source on main and run the same guarded release from the reviewed revert.
 
 `pnpm deploy` requires a clean reviewed pushed main and the exact configured existing account. It runs audit and `pnpm check` (which builds inside `pnpm test`) once, reuses that exact checked tree only while its recorded manifest still matches, uploads the static assets, then verifies the served build identity and exact asset bytes. No GitHub Actions. The tool uses Workers static assets without a Worker script, database, bucket, queue, scheduled job or image processing service. Existing account costs remain independent.
 

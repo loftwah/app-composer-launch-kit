@@ -9,6 +9,7 @@ import {
   createGitHubAdapter,
   createReleaseRun,
 } from "./lib/release-timing.mjs";
+import { accountId, verifyUpload } from "./lib/cf-static.mjs";
 import { verifyBuildArtifacts } from "./lib/build-identity.mjs";
 
 const REPO = "loftwah/app-composer-launch-kit";
@@ -24,18 +25,11 @@ function guard() {
     git(["status", "--porcelain"])
   )
     throw Error("Release requires clean reviewed pushed main.");
-  const cfg = JSON.parse(readFileSync("wrangler.jsonc", "utf8"));
   if (
-    cfg.name !== "composer-launch-kit" ||
-    cfg.account_id !== "1003dc1d93af0ebea56b2f1252f89627" ||
-    cfg.main ||
-    cfg.routes ||
-    Object.keys(cfg).some((key) =>
-      /databases|buckets|queues|triggers|services|kv_namespaces/.test(key),
-    ) ||
-    cfg.assets.directory !== "dist"
+    process.env.CLOUDFLARE_ACCOUNT_ID &&
+    process.env.CLOUDFLARE_ACCOUNT_ID !== accountId
   )
-    throw Error("Unexpected target or metered runtime configuration.");
+    throw Error("Unexpected Cloudflare account.");
 }
 guard();
 
@@ -131,14 +125,23 @@ try {
     }));
   });
 
+  verifyUpload(sha);
   const output = await stage("static-assets upload", () =>
-    run("pnpm", [
-      "exec",
-      "wrangler",
-      "deploy",
-      "--message",
-      "Launch Kit " + sha,
-    ]),
+    run(
+      "pnpm",
+      [
+        "exec",
+        "cf",
+        "deploy",
+        "--prebuilt",
+        "--no-provision",
+        "--mode",
+        "production",
+        "--message",
+        "Launch Kit " + sha,
+      ],
+      { env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: accountId } },
+    ),
   );
   process.stdout.write(output);
   const urls = output.match(
