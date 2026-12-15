@@ -751,3 +751,58 @@ test("comparison sheet and editable ZIPs use all five exact previews without rep
     assert.equal(await page.locator("#comparisons button").count(), 0);
   });
 });
+
+test("phone comparison shows each ZIP receipt and brings the chosen PNG back into reach", async () => {
+  await withRenderer(async ({ page, origin }) => {
+    await page.setViewportSize({ width: 320, height: 690 });
+    await page.goto(origin + "/profile.html?example=night-signal-artwork");
+    await page.waitForSelector("#download:enabled");
+    await page.click("#compare");
+    const pick = page.locator(".comparison").nth(4);
+    const save = page.locator("#comparisons .secondary").last();
+    await pick.waitFor();
+    const bytes = await pick
+      .locator("img")
+      .evaluate(async (img) =>
+        Array.from(
+          new Uint8Array(
+            await crypto.subtle.digest(
+              "SHA-256",
+              await (await fetch(img.src)).arrayBuffer(),
+            ),
+          ),
+        ),
+      );
+    const original = await page.locator("#export-status").textContent();
+    const [kit] = await Promise.all([
+      page.waitForEvent("download"),
+      save.click(),
+    ]);
+    const receipt = page.locator("#comparisons [role=status]").last();
+    assert.ok((await receipt.innerText()).includes(kit.suggestedFilename()));
+    assert.equal(await page.locator("#export-status").textContent(), original);
+    const inView = (el) =>
+      el.evaluate(
+        (e) =>
+          e.getBoundingClientRect().top >= 0 &&
+          e.getBoundingClientRect().bottom <= innerHeight,
+      );
+    assert.ok(await inView(receipt));
+    await pick.click();
+    await page.waitForSelector("#comparisons:empty", { state: "attached" });
+    assert.equal(
+      await page.evaluate(() => document.activeElement.id),
+      "preview-title",
+    );
+    assert.ok(await inView(page.locator("#preview img")));
+    assert.ok(await inView(page.locator("#download")));
+    const [png] = await Promise.all([
+      page.waitForEvent("download"),
+      page.click("#download"),
+    ]);
+    assert.equal(
+      digest(await readFile(await png.path())),
+      Buffer.from(bytes).toString("hex"),
+    );
+  });
+});

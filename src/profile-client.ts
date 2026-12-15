@@ -217,7 +217,12 @@ function queue() {
   $("status").textContent = "Updating this card…";
   timer = setTimeout(() => void render(), 180);
 }
-function download(bytes: Uint8Array, name: string, type: string) {
+function download(
+  bytes: Uint8Array,
+  name: string,
+  type: string,
+  status = $("export-status"),
+) {
   const local = URL.createObjectURL(
     new Blob([bytes as Uint8Array<ArrayBuffer>], { type }),
   );
@@ -226,7 +231,7 @@ function download(bytes: Uint8Array, name: string, type: string) {
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(local), 30_000);
-  $("export-status").textContent = name.endsWith(".zip")
+  status.textContent = name.endsWith(".zip")
     ? `Check your downloads for ${name}. Open it here again with your original images.`
     : name === "profile-card.json"
       ? "Check your downloads for profile-card.json. Keep your original images with the recipe."
@@ -412,6 +417,7 @@ $("export-profile").onclick = () => {
 function saveProfile(
   card: Awaited<ReturnType<typeof renderProfile>>,
   name = "profile-card.zip",
+  status?: HTMLElement,
 ) {
   const { asset, recipe: r } = card;
   const receipt = cardReceipt(r, asset);
@@ -425,6 +431,7 @@ function saveProfile(
     ),
     name,
     "application/zip",
+    status,
   );
 }
 function restore(
@@ -624,7 +631,7 @@ $("compare").onclick = async () => {
         if (!png) throw Error();
         const bytes = new Uint8Array(await png.arrayBuffer());
         if (!active()) return;
-        download(bytes, "profile-comparison.png", "image/png");
+        download(bytes, "profile-comparison.png", "image/png", note);
         note.textContent = "Check your downloads for profile-comparison.png.";
       } catch {
         if (active())
@@ -647,7 +654,8 @@ $("compare").onclick = async () => {
       img.src = u;
       img.alt = result.recipe.text.alt;
       const label = document.createElement("span");
-      label.textContent = `Choose ${PRESETS.find((p) => p.id === id)!.name}`;
+      const treatment = PRESETS.find((p) => p.id === id)!.name;
+      label.textContent = `Choose ${treatment}`;
       b.append(img, label);
       b.onclick = async () => {
         if (signal.aborted || !b.isConnected) return;
@@ -671,29 +679,36 @@ $("compare").onclick = async () => {
         controls();
         present(result, img, u);
         $("cancel").hidden = true;
-        if (focused) button.focus();
+        $("status").textContent =
+          `${treatment} selected. This PNG is ready to download.`;
+        // On phones the preview is above the editor, several screens away.
+        if (matchMedia("(max-width: 730px)").matches) {
+          const heading = $("preview-title");
+          heading.focus({ preventScroll: true });
+          heading.scrollIntoView({ block: "start" });
+        } else if (focused) button.focus();
       };
       cards.push(img);
       const save = document.createElement("button");
       save.className = "secondary";
       save.type = "button";
-      save.textContent =
-        "Save " + PRESETS.find((p) => p.id === id)!.name + " ZIP";
+      save.textContent = `Save ${treatment} ZIP`;
+      const receipt = document.createElement("p");
+      receipt.className = "small";
+      receipt.setAttribute("role", "status");
+      receipt.hidden = true;
       save.onclick = () => {
         if (!active()) return;
+        receipt.hidden = false;
         try {
-          const name = "profile-" + id + ".zip";
-          saveProfile(result, name);
-          note.textContent =
-            "Check your downloads for " +
-            name +
-            ". Keep the original artwork to edit this card.";
+          saveProfile(result, "profile-" + id + ".zip", receipt);
         } catch {
-          note.textContent =
+          receipt.textContent =
             "Couldn’t package this card. Choose it to download its PNG.";
         }
+        receipt.scrollIntoView({ block: "nearest" });
       };
-      $("comparisons").append(b, save);
+      $("comparisons").append(b, save, receipt);
     }
   } catch (error) {
     if (!signal.aborted) report(error);
