@@ -43,7 +43,7 @@ let packageReady = false,
   readySource: Source | undefined;
 // The source read currently in flight, so Cancel can tell a picker read from a
 // render and restore the earlier package only when the source never changed.
-let reading: { keep: boolean } | undefined;
+let reading: { keep: boolean; local?: boolean } | undefined;
 let loadingInitialSample = false;
 // The description is tied to its source image. Track whether it is still the
 // untouched fictional sample copy so a different image never inherits it.
@@ -346,7 +346,7 @@ async function choose(
   sourceMessage();
   status.textContent = "Checking and decoding the image on this device…";
   $<HTMLButtonElement>("cancel").hidden = false;
-  const token = { keep };
+  const token = { keep, local: action === "local" };
   reading = token;
   try {
     const next = await decodeSource(blob, signal);
@@ -405,7 +405,7 @@ async function choose(
     if (current === revision) {
       status.textContent = "Choose a readable image to prepare new files.";
       const cancelled = signal.aborted,
-        restored = restorePackage(keep),
+        restored = restorePackage(token.keep),
         detail = cancelled
           ? "Image preparation cancelled."
           : error instanceof Error
@@ -498,6 +498,14 @@ form.addEventListener("input", (event) => {
   titleGuidance();
   // The initial render reads the current controls after the example decodes.
   if (loadingInitialSample && !source) return;
+  // A control edit changes the requested output, not the selected file.
+  // Decode still owns this turn and will read the latest controls on success.
+  if (reading?.local) {
+    reading.keep = false;
+    configRead++;
+    return;
+  }
+  if (!source && !reading) return;
   invalidate();
   clearTimeout(timer);
   $<HTMLButtonElement>("cancel").hidden = false;

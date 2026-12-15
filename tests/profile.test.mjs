@@ -538,3 +538,33 @@ test("crop comparisons preserve the editor, offer a standalone ZIP and apply tho
     assert.equal(externalRequestsBlocked(), 0);
   });
 });
+
+test("editing the title while a local source decodes never exports the old artwork", async () => {
+  await withRenderer(async ({ page, origin }) => {
+    page.setDefaultTimeout(8000);
+    await page.goto(origin + "/index.html");
+    await page.waitForSelector("#export:enabled");
+    await page.evaluate(() => {
+      const original = File.prototype.arrayBuffer;
+      File.prototype.arrayBuffer = async function () {
+        await new Promise((resolve) => (window.releaseRead = resolve));
+        return original.call(this);
+      };
+    });
+    const file = "public/examples/field-landscape.png";
+    await page.setInputFiles("#source", file);
+    await page.waitForFunction(() => !!window.releaseRead);
+    await page.fill("[name=title]", "Morning Walk");
+    await page.evaluate(() => window.releaseRead());
+    await page.waitForSelector("#export:enabled");
+    const exported = JSON.parse(await page.textContent("#package-view"));
+    assert.equal(exported.source.sha256, digest(await readFile(file)));
+    assert.equal(exported.settings.title, "Morning Walk");
+    await page.setInputFiles("#source", file);
+    await page.fill("[name=title]", "Another edit");
+    await page.click("#cancel");
+    await page.evaluate(() => window.releaseRead());
+    assert.equal(await page.isEnabled("#export"), false);
+    assert.equal(await page.isEnabled("#compare-crops"), false);
+  });
+});
