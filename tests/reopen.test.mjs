@@ -51,6 +51,21 @@ for (const icons of [false, true]) {
           await page.locator("#saved-output option").count(),
           icons ? 8 : 9,
         );
+        assert.equal(await page.isVisible("#saved-inspect"), !icons);
+        if (!icons) {
+          await page.fill(
+            "#saved-page",
+            "https://composer.loftwah.com/example/",
+          );
+          const href = await page.getAttribute("#saved-check", "href");
+          const params = new URLSearchParams(href.split("?")[1]);
+          assert.equal(
+            params.get("sha256"),
+            kit.imageHashes.get("social-1200x630.png"),
+          );
+          await page.fill("#saved-page", "https://-broken.example.com");
+          assert.equal(await page.getAttribute("#saved-check", "href"), null);
+        }
         const changed = unzip(
           new Uint8Array(await downloaded(page, "#editor-changes")),
         );

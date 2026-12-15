@@ -31,3 +31,9 @@ Run `pnpm dev` for the local editor on port 4393. Run `pnpm generate-types` to c
 Qualification-to-live time is recorded in a redacted `release-timing/v1` receipt under ignored `.release/timing/`. A run at or over 300 seconds still completes, then opens or updates one deduplicated `[DELIVERY SLA]` issue; a failed GitHub write is queued and never shown as delivered. Set `LAUNCH_KIT_FIRST_EDIT_AT` to an exact UTC `date -u +%Y-%m-%dT%H:%M:%SZ` value to add the opt-in first-edit gap. `node scripts/release-watchdog.mjs --repo loftwah/app-composer-launch-kit --check-stuck --retry-pending` reports stale runs and retries queued alerts.
 
 [Security](SECURITY.md) · [Accessibility](ACCESSIBILITY.md) · [Contributing](CONTRIBUTING.md)
+
+### Check a published card
+
+In the package section, open **Get HTML for your site**. Enter the full public HTTPS page address. Include a trailing slash for a directory. The tags point to the folder containing that page. Put the PNGs and manifest there, check the manifest scope and copy the tags into the page head. The downloaded ZIP keeps its portable template.
+
+To check an earlier release, reopen its full ZIP and enter the page address under **Is the saved card live?** You can do this without the source artwork. Link Check receives the page address, expected image address and SHA-256 fingerprint when you follow the link. Choose **Inspect page** to run the comparison. Recompression changes the bytes. A match describes the file Link Check fetched at that time. A social platform may still show an older copy.

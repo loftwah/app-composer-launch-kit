@@ -10,6 +10,10 @@ import { unzip } from "../dist/modules/archive.js";
 test("keep non-public addresses out of site tags", () => {
   for (const url of [
     "https://localhost/",
+    "https://city..example.com/",
+    "https://-news.example.com/",
+    "https://" + "a".repeat(64) + ".com/",
+    "https://" + "city.".repeat(51) + "com/",
     "https://owner:pass@host.com/",
     "https://host.com/?key=value",
     "https://host.com/private/",

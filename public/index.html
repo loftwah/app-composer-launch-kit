@@ -687,6 +687,26 @@ A purple analogue radio tuning in beside a curious moth.</textarea>
         The updates ZIP contains only changed PNGs from the editor. Download the
         full package for settings, markup and the manifest.
       </p>
+      <section id="saved-inspect" class="saved-edit" hidden>
+        <h3>Is the saved card live?</h3>
+        <p class="small">
+          Compare the social PNG from this ZIP with your published page. Link
+          Check receives the two public addresses and the saved PNG fingerprint.
+          Your artwork stays here.
+        </p>
+        <label
+          >Public page URL<input
+            id="saved-page"
+            type="url"
+            placeholder="https://example.com/music/"
+            autocomplete="off"
+            maxlength="2000"
+        /></label>
+        <p role="status" id="saved-page-status"></p>
+        <a id="saved-check" target="_blank" rel="noopener noreferrer" hidden
+          >Check the saved image in Link Check ↗</a
+        >
+      </section>
       <section class="saved-edit">
         <h3>Edit this kit</h3>
         <p id="saved-help"></p>

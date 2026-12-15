@@ -1,4 +1,4 @@
-import { siteMarkup } from "./install.js";
+import { siteMarkup, destination } from "./install.js";
 import {
   MAX_BYTES,
   inspectRaster,
@@ -811,10 +811,35 @@ function showSaved(kit: Kit) {
       const live = current.get(name);
       const changed =
         live &&
-        (live.length !== bytes.length || !live.every((b, i) => b === bytes[i]));
+        kit.imageHashes.get(name) !==
+          assets.find((a) => a.name === name)?.sha256;
       return { name, bytes, live, changed };
     })
     .sort((a, b) => Number(!!b.changed) - Number(!!a.changed));
+  const savedPage = $<HTMLInputElement>("saved-page");
+  const savedCheck = $<HTMLAnchorElement>("saved-check");
+  const digest = kit.imageHashes.get("social-1200x630.png");
+  $("saved-inspect").hidden = !digest;
+  function clearCheck() {
+    savedCheck.hidden = true;
+    savedCheck.removeAttribute("href");
+    $("saved-page-status").textContent = "";
+  }
+  clearCheck();
+  savedPage.oninput = () => {
+    clearCheck();
+    if (!digest || !savedPage.value) return;
+    try {
+      const { check } = destination(savedPage.value, digest);
+      if (check) {
+        savedCheck.href = check;
+        savedCheck.hidden = false;
+      }
+    } catch {
+      $("saved-page-status").textContent =
+        "Use a public HTTPS page with a simple path. Leave out credentials, spaces, query strings and fragments.";
+    }
+  };
   const updates = new Map<string, Uint8Array>();
   for (const { name, changed, live } of outputs)
     if (changed && live) updates.set(name, live);
@@ -942,6 +967,9 @@ function showSaved(kit: Kit) {
     original.value = "";
     original.onchange = select.onchange = null;
     changes.onclick = apply.onclick = $("saved-download").onclick = null;
+    savedPage.oninput = null;
+    savedPage.value = "";
+    clearCheck();
     savedDialog.onclose = null;
     configInput.focus({ preventScroll: true });
   };

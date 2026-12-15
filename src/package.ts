@@ -13,6 +13,7 @@ export interface Kit {
   files: Map<string, Uint8Array>;
   digest: string;
   sourceSha256: string;
+  imageHashes: ReadonlyMap<string, string>;
 }
 export async function validatePackage(bytes: Uint8Array): Promise<Kit> {
   return readPackage(bytes, false);
@@ -80,7 +81,7 @@ async function readPackage(
     source.included !== false
   )
     throw Error("Invalid source identity.");
-  const seen = new Set<string>();
+  const seen = new Map<string, string>();
   for (const item of raw.assets) {
     if (
       !item ||
@@ -115,7 +116,7 @@ async function readPackage(
         item.name.startsWith("apple-touch") ||
         item.name.startsWith("social-"),
     );
-    seen.add(item.name);
+    seen.set(item.name, item.sha256);
   }
   if (
     JSON.stringify(decode("site.webmanifest", 8192)) !==
@@ -132,6 +133,7 @@ async function readPackage(
     files,
     digest: await sha256(bytes),
     sourceSha256: source.sha256,
+    imageHashes: seen,
   };
 }
 
