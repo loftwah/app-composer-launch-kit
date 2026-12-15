@@ -1599,3 +1599,45 @@ button.swatch[aria-pressed="true"] {
 #site-verify {
   margin-block: 1rem;
 }
+
+.tab-pair {
+  max-width: 500px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 14px;
+}
+.tab-pair > div {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  background: #f2f2f2;
+  color: #101114;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 13px;
+}
+.tab-pair > div:last-child {
+  background: #101114;
+  color: #f2f2f2;
+}
+.tab-pair img {
+  display: block;
+}
+.tab-pair span:last-child img {
+  width: 80px;
+  height: 80px;
+  image-rendering: pixelated;
+}
+#icon-fit,
+#icon-alpha,
+#tab-proof {
+  scroll-margin-block: 100px;
+}
+#tab-proof a,
+.warnings a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}

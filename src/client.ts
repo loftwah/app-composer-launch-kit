@@ -1,3 +1,4 @@
+import { faviconHint } from "./favicon.js";
 import { siteMarkup, destination } from "./install.js";
 import {
   MAX_BYTES,
@@ -133,6 +134,8 @@ $("site-copy").onclick = async () => {
   }
 };
 function buttons(ready: boolean) {
+  $("tab-proof").hidden = !ready;
+  $("warnings").hidden = !ready;
   refreshSite(ready);
   for (const id of [
     "export",
@@ -238,9 +241,22 @@ function guidance() {
     const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
     ctx.drawImage(tiny, 0, 0);
     const pixels = ctx.getImageData(0, 0, 16, 16).data;
+    const hint = faviconHint(pixels);
+    if (hint) {
+      const li = document.createElement("li");
+      const inspect = document.createElement("a");
+      inspect.href = "#tab-proof";
+      inspect.textContent = "Compare tabs";
+      inspect.onclick = () => {
+        $<HTMLDetailsElement>("tab-proof").open = true;
+      };
+      li.append(hint, " ", inspect);
+      list.append(li);
+    }
     let edges = 0;
     for (let p = 4; p < pixels.length; p += 4) {
       if (
+        p % 64 !== 0 &&
         pixels[p + 3] > 128 &&
         pixels[p - 1] > 128 &&
         Math.abs(pixels[p] - pixels[p - 4]) +

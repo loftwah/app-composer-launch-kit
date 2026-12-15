@@ -221,7 +221,7 @@
                 Compare crops
               </button>
               <label
-                >Fit<select name="fit">
+                >Fit<select id="icon-fit" name="fit">
                   <option value="contain">Keep the whole image</option>
                   <option value="cover">Fill and crop</option>
                 </select></label
@@ -271,8 +271,12 @@
                 circle and use a solid background.
               </p>
               <label class="check"
-                ><input type="checkbox" name="transparent" checked />Keep
-                ordinary icons transparent</label
+                ><input
+                  type="checkbox"
+                  id="icon-alpha"
+                  name="transparent"
+                  checked
+                />Keep ordinary icons transparent</label
               >
             </fieldset>
             <fieldset>
@@ -444,6 +448,25 @@ A purple analogue radio tuning in beside a curious moth.</textarea>
                 </div>
               </div>
             </div>
+            <details id="tab-proof">
+              <summary>Inspect the 16px icon on both tabs</summary>
+              <div class="tab-pair" aria-hidden="true">
+                <div>
+                  Light<span data-image="favicon-16.png"></span
+                  ><span data-image="favicon-16.png"></span>
+                </div>
+                <div>
+                  Dark<span data-image="favicon-16.png"></span
+                  ><span data-image="favicon-16.png"></span>
+                </div>
+              </div>
+              <p class="small">
+                The same PNG at actual size and 5×. Look for edges that
+                disappear against the tab.
+              </p>
+              <a href="#icon-fit">Adjust crop</a> ·
+              <a href="#icon-alpha">Adjust transparency</a>
+            </details>
           </section>
           <section class="install-preview" aria-labelledby="install-heading">
             <h2 id="install-heading">At home on a phone.</h2>
