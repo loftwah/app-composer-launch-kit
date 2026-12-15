@@ -32,6 +32,18 @@ function report(error: unknown) {
 }
 function recipeReport(message: string) {
   $("recipe-status").textContent = message;
+  $("recipe").removeAttribute("aria-invalid");
+}
+type Role = "portrait" | "banner";
+function artworkStatus(role: Role, message: string, invalid = false) {
+  $(role).setAttribute("aria-invalid", String(invalid));
+  $(`${role}-info`).textContent = message;
+  $(`${role}-label`).textContent = blobs[role]
+    ? `Replace ${role}`
+    : role === "portrait"
+      ? "Portrait or avatar"
+      : "Banner, cover or illustration";
+  $(`remove-${role}`).hidden = !state.assets[role];
 }
 function controls() {
   for (const [key, value] of Object.entries({
@@ -222,15 +234,25 @@ for (const role of ["portrait", "banner"] as const) {
     invalidate();
     canRestoreAfterPick = hadReadyCard;
     const mine = revision;
+    const previous = state.assets[role];
+    const retained = previous
+      ? blobs[role]
+        ? `Still using ${previous.path}.`
+        : `Choose the original ${role} file, ${previous.path}.`
+      : `No ${role} selected.`;
+    artworkStatus(role, `Checking ${file.name} on this device…`);
+    const interrupted = () => artworkStatus(role, retained);
+    const signal = controller.signal;
+    signal.addEventListener("abort", interrupted, { once: true });
     try {
       // Decode the actual file before this choice becomes the saved role, so a
       // broken or unsupported image never leaves its digest behind.
       const source = await decodeSource(file, controller.signal);
       try {
         if (mine !== revision) return;
-        if (state.assets[role] && state.assets[role]!.sha256 !== source.digest)
+        if (previous && !blobs[role] && previous.sha256 !== source.digest)
           throw Error(
-            `This ${role} does not match the saved source. Remove it first to deliberately choose a replacement.`,
+            `This file doesn’t match your recipe. Remove the ${role} to use a different image.`,
           );
         canRestoreAfterPick = false;
         blobs[role] = file;
@@ -242,14 +264,20 @@ for (const role of ["portrait", "banner"] as const) {
       } finally {
         source.bitmap.close();
       }
-      $(`${role}-info`).textContent = `${file.name} · selected locally`;
+      signal.removeEventListener("abort", interrupted);
+      artworkStatus(
+        role,
+        `${file.name} · ${source.width} × ${source.height} px`,
+      );
       await render();
     } catch (error) {
       if (mine !== revision) return;
-      $(`${role}-info`).textContent =
+      signal.removeEventListener("abort", interrupted);
+      const reason =
         error instanceof Error
           ? error.message
-          : "That image could not be read. Choose a PNG, JPEG or WebP up to 10 MiB.";
+          : "Choose a PNG, JPEG or WebP up to 10 MiB.";
+      artworkStatus(role, `${reason} ${retained}`, true);
       canRestoreAfterPick = false;
       if (hadReadyCard) {
         renderPending = false;
@@ -265,8 +293,9 @@ for (const role of ["portrait", "banner"] as const) {
   $(`remove-${role}`).onclick = () => {
     delete blobs[role];
     delete state.assets[role];
-    $(`${role}-info`).textContent = `No ${role} selected.`;
     queue();
+    artworkStatus(role, `No ${role} selected.`);
+    picker.focus();
   };
 }
 for (const preset of PRESETS) {
@@ -375,9 +404,12 @@ function importValue(raw: unknown) {
   delete blobs.banner;
   controls();
   for (const role of ["portrait", "banner"] as const)
-    $(`${role}-info`).textContent = state.assets[role]
-      ? `Choose the original ${role}: ${state.assets[role]!.path}`
-      : `No ${role} selected.`;
+    artworkStatus(
+      role,
+      state.assets[role]
+        ? `Choose the original ${role}: ${state.assets[role]!.path}`
+        : `No ${role} selected.`,
+    );
   void render();
 }
 $("recipe").addEventListener("change", async () => {
@@ -395,7 +427,7 @@ $("recipe").addEventListener("change", async () => {
   const reading = "Reading your recipe locally…";
   recipeReport(reading);
   try {
-    if (file.size > 32768) throw Error("Choose a recipe under 32 KiB.");
+    if (file.size > 32768) throw Error("Choose a recipe up to 32 KiB.");
     const text = await file.text();
     if (read !== recipeRead || mine !== revision) return;
     let value: unknown;
@@ -414,6 +446,7 @@ $("recipe").addEventListener("change", async () => {
           ? error.message
           : "That recipe could not be read.",
       );
+      input.setAttribute("aria-invalid", "true");
     }
   } finally {
     if (
@@ -561,9 +594,12 @@ async function loadExample(id: string) {
     Object.assign(blobs, selected);
     controls();
     for (const role of ["portrait", "banner"] as const)
-      $(`${role}-info`).textContent = state.assets[role]
-        ? `Fictional example · ${state.assets[role]!.path}`
-        : `No ${role} selected.`;
+      artworkStatus(
+        role,
+        state.assets[role]
+          ? `Fictional example · ${state.assets[role]!.path}`
+          : `No ${role} selected.`,
+      );
     present(rendered, img, replacement);
     candidateURL = undefined;
     $("cancel").hidden = true;
@@ -654,5 +690,7 @@ window.addEventListener("pagehide", () => {
   for (const u of comparisonURLs) URL.revokeObjectURL(u);
 });
 controls();
+for (const role of ["portrait", "banner"] as const)
+  artworkStatus(role, `No ${role} selected.`);
 if (params.get("example")) void loadExample(params.get("example")!);
 else void render();

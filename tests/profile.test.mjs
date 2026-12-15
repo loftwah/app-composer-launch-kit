@@ -572,3 +572,38 @@ test("editing the title while a local source decodes never exports the old artwo
     assert.equal(await page.isEnabled("#compare-crops"), false);
   });
 });
+test("replace loaded artwork directly but require the matching original when reopening a recipe", async () => {
+  await withRenderer(async ({ page, origin }) => {
+    page.setDefaultTimeout(5000);
+    await page.goto(origin + "/profile.html?example=night-signal-artwork");
+    await page.waitForSelector("#download:enabled");
+    const input = page.locator("#banner");
+    await page
+      .getByLabel("Replace banner", { exact: true })
+      .setInputFiles("public/examples/field-landscape.png");
+    await page.waitForSelector("#download:enabled");
+    assert.match(await page.textContent("#banner-info"), /field-landscape.png/);
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.click("#export-recipe"),
+    ]);
+    const saved = await readFile(await download.path());
+    await page.setInputFiles("#recipe", {
+      name: "saved.json",
+      mimeType: "application/json",
+      buffer: saved,
+    });
+    await page.getByText(/Choose the original banner/).waitFor();
+    await input.setInputFiles("public/examples/night-signal-optional-art.png");
+    await page.waitForSelector('#banner[aria-invalid="true"]');
+    assert.equal(await page.isEnabled("#download"), false);
+    await input.setInputFiles("public/examples/field-landscape.png");
+    await page.waitForSelector("#download:enabled");
+    assert.equal(await input.getAttribute("aria-invalid"), "false");
+    await page.click("#remove-banner");
+    assert.equal(
+      await input.evaluate((el) => el === document.activeElement),
+      true,
+    );
+  });
+});

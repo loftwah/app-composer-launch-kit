@@ -251,3 +251,43 @@ header nav [aria-current] {
     margin-bottom: 8px;
   }
 }
+
+#artwork-help,
+#recipe-status,
+.profile-controls label,
+#profile-controls :is(input, textarea, select) {
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+.profile-controls :is(button, legend, summary, .file-button),
+.live-preview :is(button, summary, p) {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+#profile-controls input[type="range"] {
+  min-height: 44px;
+}
+#profile-controls [aria-invalid="true"] {
+  border-color: var(--signal-text);
+}
+#profile-controls label:has([aria-invalid="true"]) + p,
+.profile-controls .file-button:has([aria-invalid="true"]) + p {
+  color: var(--signal-text);
+}
+.preview-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: 1rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+#preview-title {
+  scroll-margin-top: 2rem;
+}
+.profile-workspace summary {
+  font-size: 1rem;
+  line-height: 1.4;
+  min-height: 44px;
+}

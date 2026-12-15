@@ -104,7 +104,9 @@
       <div class="profile-workspace">
         <section class="live-preview" aria-labelledby="preview-title">
           <div class="section-heading">
-            <h2 id="preview-title">Your actual shared-link image</h2>
+            <h2 id="preview-title" tabindex="-1">
+              Your actual shared-link image
+            </h2>
             <span class="small">1200 × 630 PNG</span>
           </div>
           <div id="preview" class="social-full"></div>
@@ -186,16 +188,17 @@
             </fieldset>
             <fieldset>
               <legend>Your artwork, if you want it</legend>
-              <p class="small">
-                Text alone works. Portraits show a person; banners show a scene
-                or illustration. Nothing is uploaded.
+              <p class="small" id="artwork-help">
+                Choose a PNG, JPEG or WebP up to 10 MiB. Your images stay on
+                this device.
               </p>
               <label
-                >Portrait or avatar<input
+                ><span id="portrait-label">Portrait or avatar</span
+                ><input
                   id="portrait"
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
-                  aria-describedby="portrait-info"
+                  aria-describedby="artwork-help portrait-info"
               /></label>
               <p id="portrait-info" class="small" role="status">
                 No portrait selected.
@@ -203,11 +206,12 @@
               <button type="button" id="remove-portrait" class="text-button">
                 Remove portrait</button
               ><label
-                >Banner, cover or illustration<input
+                ><span id="banner-label">Banner, cover or illustration</span
+                ><input
                   id="banner"
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
-                  aria-describedby="banner-info"
+                  aria-describedby="artwork-help banner-info"
               /></label>
               <p id="banner-info" class="small" role="status">
                 No banner selected.
@@ -227,6 +231,9 @@
               </details>
             </fieldset>
           </form>
+          <a class="preview-link" href="#preview-title"
+            >Review and download your card ↑</a
+          >
           <label class="file-button secondary"
             >Open recipe or profile snapshot<input
               id="recipe"
@@ -235,8 +242,8 @@
               aria-describedby="recipe-status"
           /></label>
           <p id="recipe-status" class="small" role="status" aria-live="polite">
-            Recipes and snapshots are read locally. Your current card stays
-            until an import is accepted.
+            Choose a JSON file up to 32 KiB. Your card stays here until the file
+            opens.
           </p>
           <p class="small">
             Recipes contain settings and source hashes. Original images are
