@@ -126,7 +126,7 @@ try {
   });
 
   verifyUpload(sha);
-  const output = await stage("static-assets upload", () =>
+  await stage("static-assets upload", () =>
     run(
       "pnpm",
       [
@@ -140,15 +140,14 @@ try {
         "--message",
         "Launch Kit " + sha,
       ],
-      { env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: accountId } },
+      {
+        stdio: "inherit",
+        env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: accountId },
+      },
     ),
   );
-  process.stdout.write(output);
-  const urls = output.match(
-    /https:\/\/composer-launch-kit\.[a-z0-9-]+\.workers\.dev/g,
-  );
-  if (!urls?.length) throw Error("No verified static deployment URL returned.");
-  target = urls[0];
+  // cf writes progress to stderr. Verify the fixed public origin independently.
+  target = "https://composer-launch-kit.loftwah.workers.dev";
 
   // The checked /build.json already names sha. Its identical bytes in the
   // bounded readback establish live identity without a second edge lookup.

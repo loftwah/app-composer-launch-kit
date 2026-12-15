@@ -339,8 +339,12 @@ test("profile controls receive real pointer clicks and recipe picker stays insid
       );
       const picker = page.locator("#recipe"),
         label = page.locator("label.file-button").filter({ has: picker });
-      const inputBounds = await picker.boundingBox(),
-        labelBounds = await label.boundingBox();
+      // Read both boxes in one layout pass while the preview re-renders.
+      const [inputBounds, labelBounds] = await label.evaluate((node) =>
+        [node.querySelector("#recipe"), node].map((element) =>
+          element.getBoundingClientRect().toJSON(),
+        ),
+      );
       assert.ok(inputBounds && labelBounds);
       for (const key of ["x", "y"])
         assert.ok(
