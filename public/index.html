@@ -504,6 +504,46 @@ A purple analogue radio tuning in beside a curious moth.</textarea>
               configuration and installation notes. Original source bytes and
               location metadata stay out.
             </p>
+            <details id="install">
+              <summary>Get HTML for your site</summary>
+              <label
+                >Public page URL<input
+                  type="url"
+                  id="site-url"
+                  placeholder="https://example.com/music/"
+                  autocomplete="off"
+                  spellcheck="false"
+                  maxlength="2000"
+              /></label>
+              <p class="small" id="site-note" role="status"></p>
+              <div id="site-output" hidden>
+                <label
+                  >Merge these tags into your page’s &lt;head&gt;<textarea
+                    id="site-html"
+                    readonly
+                    rows="6"
+                    spellcheck="false"
+                  ></textarea>
+                </label>
+                <div class="actions">
+                  <button id="site-copy">Copy HTML</button
+                  ><button class="secondary" id="site-save">
+                    Download site HTML tags
+                  </button>
+                </div>
+                <p class="small" role="status" id="site-result"></p>
+                <div id="site-verify">
+                  <a id="site-check" target="_blank" rel="noopener noreferrer"
+                    >Compare the published image in Link Check ↗</a
+                  >
+                  <p class="small">
+                    Link Check receives the two public addresses and the PNG
+                    fingerprint. Choose Inspect page there to check the live
+                    file.
+                  </p>
+                </div>
+              </div>
+            </details>
             <div id="asset-list"></div>
             <details>
               <summary>Inspect configuration and asset hashes</summary>

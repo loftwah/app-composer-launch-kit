@@ -1,3 +1,4 @@
+import { siteMarkup } from "./install.js";
 import {
   MAX_BYTES,
   inspectRaster,
@@ -82,7 +83,57 @@ function revoke() {
   for (const url of urls) URL.revokeObjectURL(url);
   urls = [];
 }
+const siteUrl = $<HTMLInputElement>("site-url"),
+  markup = $<HTMLTextAreaElement>("site-html"),
+  checkLink = $<HTMLAnchorElement>("site-check");
+function refreshSite(ready: boolean) {
+  $("site-output").hidden = true;
+  $("site-result").textContent = "";
+  markup.value = "";
+  checkLink.removeAttribute("href");
+  const note = $("site-note");
+  note.textContent =
+    "Include the final slash for a folder. The ZIP keeps its original template.";
+  const template = files.get("head.html");
+  if (!ready || !template || !siteUrl.value) return;
+  try {
+    const { html, folder, check } = siteMarkup(
+      siteUrl.value,
+      new TextDecoder().decode(template),
+      assets.find((a) => a.name === "social-1200x630.png")?.sha256,
+    );
+    note.textContent =
+      "Put the PNGs and site.webmanifest in " +
+      folder +
+      " The manifest starts your app in this folder. The ZIP keeps its original template.";
+    markup.value = html;
+    $("site-verify").hidden = !check;
+    if (check) checkLink.href = check;
+    $("site-output").hidden = false;
+  } catch {
+    note.textContent =
+      "Enter a public HTTPS page with a simple path. Leave out credentials, spaces, query strings and fragments.";
+  }
+}
+siteUrl.oninput = () => refreshSite(packageReady);
+$("site-save").onclick = () => {
+  if (markup.value)
+    download(new TextEncoder().encode(markup.value), "head.html", "text/html");
+};
+$("site-copy").onclick = async () => {
+  const html = markup.value;
+  if (!html) return;
+  try {
+    await navigator.clipboard.writeText(html);
+    if (html === markup.value) $("site-result").textContent = "HTML copied.";
+  } catch {
+    if (html !== markup.value) return;
+    markup.select();
+    $("site-result").textContent = "Copy the selected tags from the box.";
+  }
+};
 function buttons(ready: boolean) {
+  refreshSite(ready);
   for (const id of [
     "export",
     "export-bottom",

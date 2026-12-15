@@ -1580,3 +1580,22 @@ button.swatch[aria-pressed="true"] {
   margin: 12px 0;
   line-height: 1.45;
 }
+
+#install {
+  overflow-wrap: anywhere;
+}
+#install summary {
+  font-weight: 700;
+  color: inherit;
+  font-size: 1rem;
+}
+#install input,
+#install textarea {
+  font-size: 1rem;
+}
+#install textarea {
+  font-family: ui-monospace, monospace;
+}
+#site-verify {
+  margin-block: 1rem;
+}
