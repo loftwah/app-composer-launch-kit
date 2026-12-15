@@ -874,7 +874,72 @@ function showSaved(kit: Kit) {
         new Option(name + (changed ? " · changed" : ""), name),
     ),
   );
+  const pixelCheck = $<HTMLDetailsElement>("pixel-check");
+  const map = $<HTMLCanvasElement>("pixel-map");
+  const count = $("pixel-count");
+  let comparison = 0;
+
+  function clearComparison() {
+    comparison++;
+    map.hidden = true;
+    map.width = map.height = 0;
+    count.textContent = "";
+  }
+
+  // Compare only the decoded PNGs already displayed. Keep the overlay out
+  // of both the editor and the archive. Changing files cancels a slow decode.
+  async function comparePixels() {
+    clearComparison();
+    if (!pixelCheck.open || pixelCheck.hidden) return;
+    const token = comparison;
+    const saved = $("saved-image").querySelector("img");
+    const current = $("current-image").querySelector("img");
+    if (!saved || !current) return;
+    count.textContent = "Comparing pixels…";
+    try {
+      await Promise.all([saved.decode(), current.decode()]);
+      if (token !== comparison) return;
+      const { naturalWidth: w, naturalHeight: h } = saved;
+      if (!w || !h || current.naturalWidth !== w || current.naturalHeight !== h)
+        throw Error();
+      map.width = w;
+      map.height = h;
+      map.toggleAttribute("data-small", w <= 128);
+      const ctx = map.getContext("2d", { willReadFrequently: true })!;
+      ctx.drawImage(saved, 0, 0);
+      const diff = ctx.getImageData(0, 0, w, h);
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(current, 0, 0);
+      const right = ctx.getImageData(0, 0, w, h).data;
+      const left = diff.data;
+      let changed = 0;
+      for (let i = 0; i < left.length; i += 4) {
+        let delta = 0;
+        for (let channel = i; channel < i + 4; channel++)
+          delta = Math.max(delta, Math.abs(left[channel]! - right[channel]!));
+        if (delta) changed++;
+        const shade = delta ? 96 + Math.round((delta * 159) / 255) : 0;
+        left[i] = left[i + 1] = left[i + 2] = shade;
+        left[i + 3] = 255;
+      }
+      ctx.putImageData(diff, 0, 0);
+      map.hidden = !changed;
+      count.textContent = changed
+        ? changed.toLocaleString() +
+          " of " +
+          (w * h).toLocaleString() +
+          " pixels changed. Black pixels match. Brighter marks show larger colour or opacity changes."
+        : "The decoded pixels match in this browser.";
+    } catch {
+      if (token === comparison)
+        count.textContent =
+          "Couldn’t compare pixels. You can still download the saved PNG.";
+    }
+  }
+  pixelCheck.ontoggle = () => void comparePixels();
+
   function clearImages() {
+    clearComparison();
     $("saved-image").replaceChildren();
     $("current-image").replaceChildren();
     for (const url of previewUrls.splice(0)) URL.revokeObjectURL(url);
@@ -895,6 +960,8 @@ function showSaved(kit: Kit) {
     preview("saved-image", bytes, "Saved " + name);
     $("current-figure").hidden = !live;
     if (live) preview("current-image", live, "Editor " + name);
+    pixelCheck.hidden = !live;
+    void comparePixels();
     $("saved-status").textContent =
       width +
       " × " +
@@ -979,6 +1046,8 @@ function showSaved(kit: Kit) {
   };
   savedDialog.onclose = () => {
     request++;
+    pixelCheck.ontoggle = null;
+    pixelCheck.open = false;
     clearImages();
     original.value = "";
     original.onchange = select.onchange = null;

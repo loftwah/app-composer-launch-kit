@@ -78,7 +78,26 @@ for (const icons of [false, true]) {
         );
         assert(expected.size > 0);
         assert.deepEqual(changed, expected);
+        await page.click("#pixel-check summary");
+        await page.waitForSelector("#pixel-map");
         await page.selectOption("#saved-output", "favicon-16.png");
+        await page.waitForFunction(
+          () => document.querySelector("#pixel-map").width === 16,
+        );
+        const mask = await page
+          .locator("#pixel-map")
+          .evaluate((canvas) =>
+            Array.from(
+              canvas.getContext("2d").getImageData(0, 0, 16, 16).data,
+            ).filter((_, i) => i % 4 === 0),
+          );
+        assert.equal(mask.length, 256);
+        const different = mask.filter(Boolean).length;
+        assert(different > 0);
+        assert.match(
+          await page.innerText("#pixel-count"),
+          new RegExp("^" + different + " of 256 pixels changed"),
+        );
         const saved = await downloaded(page, "#saved-download");
         assert.deepEqual(
           new Uint8Array(saved),
@@ -95,6 +114,13 @@ for (const icons of [false, true]) {
         await open(buffer);
         await page.waitForSelector("#saved-kit[open]");
         assert(await page.isHidden("#editor-changes"));
+        assert.equal(
+          await page.locator("#pixel-map").evaluate((canvas) => canvas.width),
+          0,
+        );
+        await page.click("#pixel-check summary");
+        await page.waitForSelector('#pixel-count:text("decoded pixels match")');
+        assert(await page.isHidden("#pixel-map"));
         await page.click("#saved-close");
         await page.setInputFiles(
           "#source",

@@ -1555,6 +1555,30 @@ button.swatch[aria-pressed="true"] {
   min-height: 86px;
   margin-top: 8px;
 }
+#pixel-check {
+  margin-bottom: 18px;
+  border-block: 1px solid var(--line);
+}
+#pixel-check summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 700;
+}
+#pixel-map {
+  max-width: 100%;
+  max-height: 30vh;
+  width: auto;
+  height: auto;
+  margin: 0 auto 16px;
+  border: 1px solid var(--line);
+}
+#pixel-map:not([hidden]) {
+  display: block;
+}
+#pixel-map[data-small] {
+  width: min(100%, 192px, 30vh);
+  image-rendering: pixelated;
+}
 .saved-actions {
   display: flex;
   gap: 10px;

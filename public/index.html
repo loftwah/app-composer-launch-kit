@@ -702,6 +702,17 @@ A purple analogue radio tuning in beside a curious moth.</textarea>
         </figure>
       </div>
       <p id="saved-status" role="status"></p>
+      <details id="pixel-check" hidden>
+        <summary>Show where the pixels changed</summary>
+        <p role="status" id="pixel-count"></p>
+        <canvas
+          id="pixel-map"
+          role="img"
+          aria-label="Changed pixels"
+          aria-describedby="pixel-count"
+          hidden
+        ></canvas>
+      </details>
       <div class="saved-actions">
         <button type="button" id="saved-download">Download saved PNG</button>
         <button
