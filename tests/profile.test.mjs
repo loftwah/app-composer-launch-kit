@@ -503,3 +503,38 @@ test("cancelling an artwork read keeps the previous exports and ignores the late
     assert.match(await page.textContent("#banner-info"), /No banner/);
   });
 });
+
+test("crop comparisons preserve the editor, offer a standalone ZIP and apply those exact bytes", async () => {
+  await withRenderer(async ({ page, origin, externalRequestsBlocked }) => {
+    page.setDefaultTimeout(10000);
+    const grab = async (id) => {
+      const [file] = await Promise.all([
+        page.waitForEvent("download"),
+        page.click(id),
+      ]);
+      return readFile(await file.path());
+    };
+    await page.goto(origin + "/index.html");
+    await page.click("[data-sample=field-notes]");
+    await page.waitForSelector("#compare-crops:enabled");
+    const original = await grab("#export");
+    await page.click("#compare-crops");
+    await page.keyboard.press("Escape");
+    assert.equal(
+      await page.evaluate(() => document.activeElement.id),
+      "compare-crops",
+    );
+    await page.click("#compare-source");
+    await page.waitForSelector("#crop-options label:nth-child(3)");
+    assert.equal(await page.locator("#crop-options img").count(), 15);
+    assert.equal(digest(await grab("#crop-export")), digest(original));
+    await page.getByRole("radio", { name: "Whole image" }).check();
+    const selected = await grab("#crop-export");
+    assert.notEqual(digest(selected), digest(original));
+    assert.equal(await page.inputValue("[name=fit]"), "cover");
+    await page.click("#crop-apply");
+    assert.equal(await page.inputValue("[name=fit]"), "contain");
+    assert.equal(digest(await grab("#export")), digest(selected));
+    assert.equal(externalRequestsBlocked(), 0);
+  });
+});

@@ -110,14 +110,17 @@
       </nav>
       <div class="intro">
         <div>
-          <h1>Give your artwork <br />a place to go.</h1>
+          <h1>Will it work at 16px?</h1>
           <p>
-            Make icons and a shared-link image. Inspect the files before they
-            leave your browser.
+            Compare crops on light and dark tabs, a phone and a shared link.
+            Download the icons, social card and web manifest together.
           </p>
         </div>
         <div class="primary-actions">
-          <button id="export" disabled>
+          <button id="compare-crops" aria-haspopup="dialog" disabled>
+            Compare crops
+          </button>
+          <button class="secondary" id="export" disabled>
             Download package <span aria-hidden="true">↓</span></button
           ><a href="#package" class="quiet">Inspect the package</a>
         </div>
@@ -208,6 +211,15 @@
           <form id="controls">
             <fieldset>
               <legend>Icon treatment</legend>
+              <button
+                id="compare-source"
+                type="button"
+                aria-haspopup="dialog"
+                class="secondary"
+                disabled
+              >
+                Compare crops
+              </button>
               <label
                 >Fit<select name="fit">
                   <option value="contain">Keep the whole image</option>
@@ -603,6 +615,31 @@ A purple analogue radio tuning in beside a curious moth.</textarea>
           >
         </li>
       </ul>
+    </dialog>
+    <dialog id="crop-dialog" aria-labelledby="crop-heading">
+      <div class="crop-heading">
+        <h2 id="crop-heading">Compare crops</h2>
+        <button id="crop-close" type="button" class="secondary" autofocus>
+          Close
+        </button>
+      </div>
+      <p id="crop-guide">
+        Check the 16px tab on both backgrounds. The round phone icon keeps the
+        whole image.
+      </p>
+      <div
+        id="crop-options"
+        role="radiogroup"
+        aria-labelledby="crop-heading"
+        aria-describedby="crop-guide"
+      ></div>
+      <div class="crop-actions">
+        <p role="status" id="crop-status"></p>
+        <button type="button" id="crop-apply" class="secondary" disabled>
+          Use in editor
+        </button>
+        <button type="button" id="crop-export" disabled>Download ZIP</button>
+      </div>
     </dialog>
     <noscript
       ><p>

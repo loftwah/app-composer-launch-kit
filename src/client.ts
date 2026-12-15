@@ -79,7 +79,13 @@ function revoke() {
   urls = [];
 }
 function buttons(ready: boolean) {
-  for (const id of ["export", "export-bottom", "continue"])
+  for (const id of [
+    "export",
+    "export-bottom",
+    "continue",
+    "compare-crops",
+    "compare-source",
+  ])
     $<HTMLButtonElement>(id).disabled = !ready;
   for (const button of document.querySelectorAll<HTMLButtonElement>(
     "#asset-list button",
@@ -87,6 +93,7 @@ function buttons(ready: boolean) {
     button.disabled = !ready;
 }
 function invalidate() {
+  closeCrops();
   revision++;
   controller.abort();
   controller = new AbortController();
@@ -200,22 +207,24 @@ function guidance() {
     list.append(li);
   }
 }
-async function render() {
+async function render(prepared?: Asset[]) {
   if (!source) return;
   const current = revision,
     signal = controller.signal;
   try {
     settings = read();
     titleGuidance();
-    const next = await generate(
-      source,
-      settings,
-      signal,
-      (text) => {
-        if (current === revision) status.textContent = text;
-      },
-      operation,
-    );
+    const next =
+      prepared ??
+      (await generate(
+        source,
+        settings,
+        signal,
+        (text) => {
+          if (current === revision) status.textContent = text;
+        },
+        operation,
+      ));
     signal.throwIfAborted();
     if (current !== revision) return;
     const nextFiles = packageFiles(settings, source, next);
@@ -547,6 +556,145 @@ $("cancel").addEventListener("click", (event) => {
     );
   if (returnFocus) $("source").focus();
 });
+const cropDialog = $<HTMLDialogElement>("crop-dialog"),
+  cropOptions = $("crop-options"),
+  cropStatus = $("crop-status"),
+  applyCrop = $<HTMLButtonElement>("crop-apply"),
+  downloadCrop = $<HTMLButtonElement>("crop-export");
+let comparison: AbortController | undefined;
+
+function closeCrops() {
+  comparison?.abort();
+  comparison = undefined;
+  if (cropDialog.open) cropDialog.close();
+  cropOptions.replaceChildren();
+  applyCrop.onclick = downloadCrop.onclick = null;
+  applyCrop.disabled = downloadCrop.disabled = true;
+}
+
+async function compareCrops() {
+  if (!source || !packageReady || comparison) return;
+  const original = source,
+    initial = settings;
+  comparison = new AbortController();
+  const { signal } = comparison;
+  const choices: [string, Settings][] = [
+    ["Current", initial],
+    [
+      "Whole image",
+      { ...initial, fit: "contain", zoom: 100, spacing: 6, maskSpacing: 28 },
+    ],
+    [
+      "Fill",
+      { ...initial, fit: "cover", zoom: 100, spacing: 0, maskSpacing: 22 },
+    ],
+    [
+      "Close-up",
+      { ...initial, fit: "cover", zoom: 160, spacing: 0, maskSpacing: 22 },
+    ],
+  ];
+  const urls: string[] = [];
+  signal.addEventListener(
+    "abort",
+    () => urls.forEach((url) => URL.revokeObjectURL(url)),
+    { once: true },
+  );
+  cropStatus.textContent = "Preparing crops on this device…";
+  cropDialog.showModal();
+  let count = 0;
+  const rows = document.createDocumentFragment();
+  try {
+    for (const [title, candidate] of choices) {
+      if (count === 3) break;
+      if (
+        candidate !== initial &&
+        candidate.fit === initial.fit &&
+        Math.abs(candidate.zoom - initial.zoom) < 25
+      )
+        continue;
+      const images =
+        candidate === initial
+          ? assets
+          : await generate(original, candidate, signal, () => {}, operation);
+      signal.throwIfAborted();
+      const archive = zip(packageFiles(candidate, original, images));
+      const label = document.createElement("label");
+      const radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = "crop-choice";
+      radio.value = title;
+      radio.setAttribute("aria-label", title);
+      const name = document.createElement("strong");
+      name.append(radio, title);
+      label.append(name);
+      const image = (filename: string, size: number) => {
+        const file = images.find((a) => a.name === filename)!;
+        const img = new Image();
+        img.src = URL.createObjectURL(
+          new Blob([file.bytes], { type: "image/png" }),
+        );
+        urls.push(img.src);
+        img.alt = file.purpose;
+        img.width = size;
+        return img;
+      };
+      const icons = document.createElement("span");
+      icons.className = "crop-icons";
+      const tiny = image("favicon-16.png", 16);
+      icons.append(
+        tiny,
+        tiny.cloneNode(),
+        image("icon-192.png", 52),
+        image("maskable-192.png", 52),
+      );
+      label.append(icons);
+      if (operation === "package")
+        label.append(image("social-1200x630.png", 240));
+      await Promise.all(
+        Array.from(label.querySelectorAll("img"), (img) => img.decode()),
+      );
+      signal.throwIfAborted();
+      const select = () => {
+        applyCrop.disabled = false;
+        downloadCrop.disabled = false;
+        applyCrop.onclick = () => {
+          if (signal.aborted) return;
+          closeCrops();
+          if (candidate === initial) return;
+          fill(candidate);
+          invalidate();
+          status.textContent = "Updating the files…";
+          void render(images);
+        };
+        downloadCrop.onclick = () => {
+          if (signal.aborted) return;
+          download(archive, "launch-kit.zip", "application/zip");
+          cropStatus.textContent = "ZIP requested. Your editor is unchanged.";
+        };
+      };
+      radio.onchange = select;
+      rows.append(label);
+      radio.checked = count === 0;
+      count++;
+    }
+    cropOptions.append(rows);
+    cropOptions
+      .querySelector<HTMLInputElement>("input:checked")
+      ?.dispatchEvent(new Event("change"));
+    cropStatus.textContent = "Download the selected crop or keep editing it.";
+  } catch (error) {
+    if (!signal.aborted)
+      cropStatus.textContent =
+        error instanceof Error
+          ? error.message
+          : "Could not prepare the remaining crops.";
+  }
+}
+$("compare-source").onclick = $("compare-crops").onclick = () =>
+  void compareCrops();
+$("crop-close").onclick = closeCrops;
+cropDialog.oncancel = closeCrops;
+
 function exportPackage() {
   if (!files.size) return;
   download(zip(files), "launch-kit.zip", "application/zip");
@@ -692,6 +840,7 @@ $("theme").addEventListener("click", () => {
   } catch {}
 });
 window.addEventListener("pagehide", () => {
+  closeCrops();
   controller.abort();
   clearTimeout(timer);
   revoke();
