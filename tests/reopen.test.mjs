@@ -98,6 +98,25 @@ for (const icons of [false, true]) {
           await page.innerText("#pixel-count"),
           new RegExp("^" + different + " of 256 pixels changed"),
         );
+        const backing = () =>
+          page
+            .locator("#saved-image")
+            .evaluate((el) => getComputedStyle(el).background);
+        assert.match(await backing(), /conic-gradient/);
+        await page.selectOption("#saved-backdrop", "dark");
+        assert.match(await backing(), /rgb\(23, 24, 27\)/);
+        await page.selectOption("#saved-backdrop", "light");
+        assert.match(await backing(), /rgb\(255, 255, 255\)/);
+        assert.deepEqual(
+          await page
+            .locator("#pixel-map")
+            .evaluate((canvas) =>
+              Array.from(
+                canvas.getContext("2d").getImageData(0, 0, 16, 16).data,
+              ).filter((_, i) => i % 4 === 0),
+            ),
+          mask,
+        );
         const saved = await downloaded(page, "#saved-download");
         assert.deepEqual(
           new Uint8Array(saved),

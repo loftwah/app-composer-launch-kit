@@ -1527,7 +1527,16 @@ button.swatch[aria-pressed="true"] {
   overflow-wrap: anywhere;
   min-width: 0;
 }
+.saved-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+}
+.saved-options label {
+  min-width: 0;
+}
 #saved-kit select {
+  height: max(44px, 2.75em);
   width: 100%;
   min-width: 0;
 }
@@ -1550,10 +1559,30 @@ button.swatch[aria-pressed="true"] {
 .saved-images figure div {
   display: grid;
   place-items: center;
-  background: var(--paper);
+  background: #7a828b;
+  background-image: conic-gradient(
+    #9da5af 25%,
+    #65717e 0 50%,
+    #9da5af 0 75%,
+    #65717e 0
+  );
+  background-size: 16px 16px;
   border: 1px solid var(--line);
   min-height: 86px;
   margin-top: 8px;
+}
+/* Only the image wells simulate a backdrop. The comparison uses decoded pixels. */
+#saved-kit:has(#saved-backdrop option[value="dark"]:checked)
+  .saved-images
+  figure
+  div {
+  background: #17181b;
+}
+#saved-kit:has(#saved-backdrop option[value="light"]:checked)
+  .saved-images
+  figure
+  div {
+  background: #fff;
 }
 #pixel-check {
   margin-bottom: 18px;
