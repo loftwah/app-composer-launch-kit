@@ -3,6 +3,8 @@ import { safeName } from "./contract.js";
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 export const MAX_PACKAGE = 8 * 1024 * 1024;
+// Only a private project wraps an ordinary 8 MiB card and two 10 MiB originals.
+export const MAX_PROJECT = 29 * 1024 * 1024;
 export function crc32(bytes: Uint8Array): number {
   let crc = 0xffffffff;
   for (const byte of bytes) {
@@ -11,7 +13,10 @@ export function crc32(bytes: Uint8Array): number {
   }
   return (crc ^ 0xffffffff) >>> 0;
 }
-export function zip(files: Map<string, Uint8Array>): Uint8Array<ArrayBuffer> {
+export function zip(
+  files: Map<string, Uint8Array>,
+  mode?: "private-profile",
+): Uint8Array<ArrayBuffer> {
   if (files.size > 20) throw Error("Too many package files.");
   const chunks: Uint8Array[] = [],
     directory: Uint8Array[] = [];
@@ -47,9 +52,14 @@ export function zip(files: Map<string, Uint8Array>): Uint8Array<ArrayBuffer> {
     directory.push(central);
     offset += local.length + bytes.length;
     centralSize += central.length;
-    if (offset + centralSize + 22 > MAX_PACKAGE)
+    if (
+      offset + centralSize + 22 >
+      (mode === "private-profile" ? MAX_PROJECT : MAX_PACKAGE)
+    )
       throw Error(
-        "The generated package exceeds 8 MiB. Reduce the source detail.",
+        mode === "private-profile"
+          ? "The private project exceeds 29 MiB."
+          : "The generated package exceeds 8 MiB. Reduce the source detail.",
       );
   }
   const end = new Uint8Array(22),
@@ -67,9 +77,19 @@ export function zip(files: Map<string, Uint8Array>): Uint8Array<ArrayBuffer> {
   }
   return result;
 }
-export function unzip(bytes: Uint8Array): Map<string, Uint8Array> {
-  if (bytes.length < 22 || bytes.length > MAX_PACKAGE)
-    throw Error("Choose a Launch Kit ZIP under 8 MiB.");
+export function unzip(
+  bytes: Uint8Array,
+  mode?: "private-profile",
+): Map<string, Uint8Array> {
+  if (
+    bytes.length < 22 ||
+    bytes.length > (mode === "private-profile" ? MAX_PROJECT : MAX_PACKAGE)
+  )
+    throw Error(
+      mode === "private-profile"
+        ? "Choose a private project up to 29 MiB."
+        : "Choose a Launch Kit ZIP under 8 MiB.",
+    );
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength),
     end = bytes.length - 22;
   if (

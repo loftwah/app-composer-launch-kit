@@ -132,6 +132,27 @@
             Save a recipe for the settings or a ZIP for the settings and PNG.
             Keep your original images separately.
           </p>
+          <details id="private-project" hidden>
+            <summary>Take the artwork to another device</summary>
+            <p id="project-contents" class="small"></p>
+            <p id="project-warning" class="small">
+              Anyone with this ZIP can see the full originals, including cropped
+              areas, file names and embedded location data. It isn’t encrypted.
+              Keep it private.
+            </p>
+            <label class="project-consent"
+              ><input
+                type="checkbox"
+                id="include-originals"
+                autocomplete="off"
+                aria-describedby="project-warning project-contents"
+              />Include the original artwork in this download</label
+            >
+            <button type="button" id="save-project" class="secondary" disabled>
+              Save private project ZIP
+            </button>
+            <p id="project-status" class="small" role="status"></p>
+          </details>
           <details>
             <summary>Inspect at full size and feed size</summary>
             <a id="full" target="_blank" rel="noopener"
@@ -159,9 +180,9 @@
                 aria-describedby="recipe-help recipe-status"
             /></label>
             <p id="recipe-help">
-              Choose a profile ZIP, recipe or profile snapshot. To edit a card
-              with artwork, select its original images at the same time. You can
-              also open the ZIP alone to get the finished PNG.
+              Open a private project ZIP on its own. For a card ZIP or recipe,
+              select the original images with it to keep editing. A card ZIP
+              alone gives you the PNG. You can also open a profile snapshot.
             </p>
             <p id="recipe-status" role="status" aria-live="polite"></p>
           </div>

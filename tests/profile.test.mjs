@@ -806,3 +806,114 @@ test("phone comparison shows each ZIP receipt and brings the chosen PNG back int
     );
   });
 });
+
+test("a private project requires fresh consent and restores only verified artwork", async () => {
+  const { unzip, zip } = await import("../dist/modules/archive.js");
+  await withRenderer(async ({ page, origin }) => {
+    page.setDefaultTimeout(15000);
+    await page.goto(origin + "/profile.html?example=night-signal-artwork");
+    await page.waitForSelector("#download:enabled");
+    await page.setInputFiles(
+      "#portrait",
+      "public/examples/field-landscape.png",
+    );
+    await page.waitForSelector("#download:enabled");
+    const panel = page.locator("#private-project"),
+      consent = page.locator("#include-originals"),
+      save = page.locator("#save-project");
+    const take = async (id) => {
+      const [d] = await Promise.all([
+        page.waitForEvent("download"),
+        page.click("#" + id),
+      ]);
+      return readFile(await d.path());
+    };
+    await panel.locator("summary").click();
+    assert.ok(await save.isDisabled());
+    await consent.check();
+    await panel.locator("summary").click();
+    await panel.locator("summary").click();
+    assert.ok(await save.isDisabled());
+    await consent.check();
+    await page.fill("[name=name]", "Fictional Duo");
+    await page.waitForSelector("#download:enabled");
+    assert.equal(await consent.isChecked(), false);
+    const normal = await take("export-profile");
+    assert.equal(unzip(normal).size, 3);
+    await panel.locator("summary").click();
+    await consent.check();
+    const project = await take("save-project");
+    assert.equal(await consent.isChecked(), false);
+    assert.ok(await save.isDisabled());
+    const entries = unzip(project, "private-profile");
+    assert.deepEqual(
+      [...entries.keys()],
+      ["profile-card.zip", "portrait.png", "banner.png"],
+    );
+    assert.deepEqual(Buffer.from(entries.get("profile-card.zip")), normal);
+    for (const [role, name] of [
+      ["portrait", "field-landscape"],
+      ["banner", "night-signal-optional-art"],
+    ]) {
+      assert.deepEqual(
+        Buffer.from(entries.get(role + ".png")),
+        await readFile("public/examples/" + name + ".png"),
+      );
+    }
+    const png = await take("download");
+    const file = (buffer) => ({
+      name: "renamed.zip",
+      mimeType: "application/zip",
+      buffer,
+    });
+    await page.goto(origin + "/profile.html");
+    await page.waitForSelector("#download:enabled");
+    await page.context().setOffline(true);
+    await page.setInputFiles("#recipe", file(project));
+    await page.waitForFunction(() =>
+      document
+        .querySelector("#recipe-status")
+        .textContent.includes("Private project opened"),
+    );
+    assert.equal(await page.inputValue("[name=name]"), "Fictional Duo");
+    assert.deepEqual(await take("recover"), png);
+    assert.equal(unzip(await take("export-profile")).size, 3);
+    assert.equal(await consent.isChecked(), false);
+    assert.ok(await save.isDisabled());
+    for (const variant of [
+      new Map([...entries, ["extra.png", entries.get("banner.png")]]),
+      new Map([...entries, ["portrait.png", entries.get("banner.png")]]),
+      new Map([...entries].filter(([key]) => key !== "portrait.png")),
+    ]) {
+      await page.setInputFiles(
+        "#recipe",
+        file(Buffer.from(zip(variant, "private-profile"))),
+      );
+      await page.waitForSelector('#recipe[aria-invalid="true"]');
+      assert.deepEqual(await take("recover"), png);
+    }
+    await page.fill("[name=name]", "Edited elsewhere");
+    await page.waitForSelector("#download:enabled");
+    assert.notDeepEqual(await take("download"), png);
+  });
+});
+test("private project allowance does not change standard ZIP limits", async () => {
+  const { zip, unzip, MAX_PACKAGE, MAX_PROJECT } =
+    await import("../dist/modules/archive.js");
+  const { openCard } = await import("../dist/modules/profile-import.js");
+  const entries = new Map([["banner.png", new Uint8Array(MAX_PACKAGE)]]);
+  assert.throws(() => zip(entries), /8 MiB/);
+  const archive = zip(entries, "private-profile");
+  assert.throws(() => unzip(archive), /8 MiB/);
+  assert.throws(() => unzip(archive, true), /8 MiB/);
+  await assert.rejects(
+    openCard([
+      {
+        name: "project.zip",
+        size: MAX_PROJECT + 1,
+        slice: () => new Blob(["profile-card.zip"]),
+      },
+    ]),
+    /29 MiB/,
+  );
+});

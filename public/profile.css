@@ -330,3 +330,24 @@ header nav [aria-current] {
 #add-original {
   margin-top: 0;
 }
+
+.project-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-block: 12px;
+  cursor: pointer;
+}
+.project-consent input[type="checkbox"] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  margin: 1px 0 0;
+}
+#private-project button {
+  width: 100%;
+}
+#private-project .small {
+  overflow-wrap: anywhere;
+}

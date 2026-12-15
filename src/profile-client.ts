@@ -1,4 +1,9 @@
-import { cardReceipt, openCard, profileSeed } from "./profile-import.js";
+import {
+  cardReceipt,
+  openCard,
+  privateProject,
+  profileSeed,
+} from "./profile-import.js";
 import {
   PRESETS,
   recipe,
@@ -88,7 +93,83 @@ function retireExample() {
   pendingExample?.abort();
   pendingExample = undefined;
 }
+const projectPanel = $<HTMLDetailsElement>("private-project");
+const consent = $<HTMLInputElement>("include-originals");
+const saveProject = $<HTMLButtonElement>("save-project");
+const projectStatus = $("project-status");
+let projectAttempt = 0;
+function clearProjectConsent() {
+  projectAttempt++;
+  consent.checked = false;
+  consent.disabled = false;
+  saveProject.disabled = true;
+  projectStatus.textContent = "";
+}
+function projectControls(ready: boolean) {
+  clearProjectConsent();
+  const roles = (["portrait", "banner"] as const).filter(
+    (role) => current?.recipe.assets[role],
+  );
+  projectPanel.hidden =
+    !ready || !roles.length || roles.some((role) => !blobs[role]);
+  if (projectPanel.hidden) projectPanel.open = false;
+  $("project-contents").textContent = projectPanel.hidden
+    ? ""
+    : "This project includes the card ZIP and the original " +
+      roles
+        .map((role) => role + " (" + current!.recipe.assets[role]!.path + ")")
+        .join(" and ") +
+      ".";
+}
+projectPanel.ontoggle = () => {
+  if (!projectPanel.open) clearProjectConsent();
+};
+consent.onchange = () => {
+  saveProject.disabled = !consent.checked;
+  projectStatus.textContent = "";
+};
+window.addEventListener("pagehide", clearProjectConsent);
+saveProject.onclick = async () => {
+  if (
+    !current ||
+    projectPanel.hidden ||
+    !projectPanel.open ||
+    !consent.checked ||
+    saveProject.disabled
+  )
+    return;
+  const card = current,
+    attempt = ++projectAttempt;
+  consent.checked = false;
+  consent.disabled = true;
+  saveProject.disabled = true;
+  projectStatus.textContent = "Checking the original artwork…";
+  try {
+    const bytes = await privateProject(cardArchive(card), card.recipe, {
+      ...blobs,
+    });
+    if (
+      attempt !== projectAttempt ||
+      current !== card ||
+      !projectPanel.open ||
+      projectPanel.hidden
+    )
+      return;
+    download(bytes, "private-profile.zip", "application/zip", projectStatus);
+    projectStatus.textContent =
+      "Check your downloads for private-profile.zip. Open it on your other device with Open saved card.";
+  } catch (error) {
+    if (attempt === projectAttempt)
+      projectStatus.textContent =
+        error instanceof Error
+          ? error.message
+          : "Couldn’t save the project. Your card is still here.";
+  } finally {
+    if (attempt === projectAttempt) consent.disabled = false;
+  }
+};
 function setExportsReady(ready: boolean) {
+  projectControls(ready);
   for (const id of ["download", "export-recipe", "export-profile"])
     $<HTMLButtonElement>(id).disabled = !ready;
 }
@@ -414,25 +495,22 @@ $("export-profile").onclick = () => {
   if (!current) return;
   saveProfile(current);
 };
+function cardArchive(card: Awaited<ReturnType<typeof renderProfile>>) {
+  const { asset, recipe: r } = card;
+  return zip(
+    new Map([
+      [asset.name, asset.bytes],
+      ["profile-card.json", encode(r)],
+      ["share-card.json", encode(cardReceipt(r, asset))],
+    ]),
+  );
+}
 function saveProfile(
   card: Awaited<ReturnType<typeof renderProfile>>,
   name = "profile-card.zip",
   status?: HTMLElement,
 ) {
-  const { asset, recipe: r } = card;
-  const receipt = cardReceipt(r, asset);
-  download(
-    zip(
-      new Map([
-        [asset.name, asset.bytes],
-        ["profile-card.json", encode(r)],
-        ["share-card.json", encode(receipt)],
-      ]),
-    ),
-    name,
-    "application/zip",
-    status,
-  );
+  download(cardArchive(card), name, "application/zip", status);
 }
 function restore(
   next: ReturnType<typeof profileSeed>,
@@ -468,6 +546,7 @@ $("recipe").addEventListener("change", async () => {
     files = Array.from(input.files ?? []);
   input.value = "";
   if (!files.length) return;
+  clearProjectConsent();
   if (pendingExample) {
     retireExample();
     $("cancel").hidden = !renderPending;
@@ -478,7 +557,7 @@ $("recipe").addEventListener("change", async () => {
   const reading = "Checking your files on this device…";
   recipeReport(reading);
   try {
-    const { saved, image, sources, missing } = await openCard(files);
+    const { saved, image, sources, missing, project } = await openCard(files);
     const stale = () => read !== recipeRead || mine !== revision;
     if (stale()) return;
     if (missing.length) {
@@ -530,11 +609,13 @@ $("recipe").addEventListener("change", async () => {
       present(rendered, img, replacement);
       if (image) savedDownload(image);
       recipeReport(
-        files.length > 1
-          ? "Original artwork matched. Your card is ready to edit."
-          : image
-            ? "Card opened from ZIP."
-            : "Recipe loaded locally.",
+        project
+          ? "Private project opened. Original artwork matched. Your card is ready to edit."
+          : files.length > 1
+            ? "Original artwork matched. Your card is ready to edit."
+            : image
+              ? "Card opened from ZIP."
+              : "Recipe loaded locally.",
       );
     }
   } catch (error) {
@@ -733,6 +814,7 @@ async function loadExample(id: string) {
     { signal } = example;
   // Fetch, validate and render this example as a candidate without touching
   // the ready card or its controls. A refusal changes nothing usable.
+  clearProjectConsent();
   pendingExample = example;
   $("cancel").hidden = false;
   $("status").textContent = current

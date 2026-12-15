@@ -1,5 +1,5 @@
-// MIT. The exported ZIP carries the finished PNG and recipe, never original artwork.
-import { unzip, MAX_PACKAGE } from "./archive.js";
+// MIT. Ordinary card ZIPs stay separate from opt-in private project archives.
+import { zip, unzip, MAX_PACKAGE, MAX_PROJECT } from "./archive.js";
 import { inspectRaster, MAX_BYTES, sha256 } from "./contract.js";
 import { validatePNG } from "./package.js";
 import { recipe, validateRecipe, type ProfileRecipe } from "./profile.js";
@@ -77,6 +77,84 @@ export async function openArchive(file: File) {
   return { saved, image: { name, bytes: Uint8Array.from(bytes) } };
 }
 
+const roles = ["portrait", "banner"] as const;
+type Role = (typeof roles)[number];
+const cardName = "profile-card.zip";
+const limits = "Choose a private project up to 29 MiB.";
+const mismatch =
+  "The original artwork doesn’t match this project. Open the enclosed profile-card.zip to recover the finished PNG.";
+
+async function verifyOriginal(bytes: Uint8Array, digest: string, role: Role) {
+  if (
+    !bytes.length ||
+    bytes.length > MAX_BYTES ||
+    (await sha256(bytes)) !== digest
+  )
+    throw Error(mismatch);
+  const { format } = inspectRaster(bytes);
+  const extension = format.toLowerCase();
+  return { name: role + "." + extension, type: "image/" + extension };
+}
+
+export async function privateProject(
+  card: Uint8Array,
+  saved: ProfileRecipe,
+  sources: Partial<Record<Role, Blob>>,
+) {
+  const entries = new Map([[cardName, card]]);
+  for (const role of roles) {
+    const ref = saved.assets[role];
+    if (!ref) continue;
+    const source = sources[role];
+    if (!source || source.size > MAX_BYTES)
+      throw Error(
+        "Add the matching " + role + " before saving a private project.",
+      );
+    const bytes = new Uint8Array(await source.arrayBuffer());
+    const { name } = await verifyOriginal(bytes, ref.sha256, role);
+    entries.set(name, bytes);
+  }
+  if (entries.size === 1)
+    throw Error("This design needs no artwork. Save a card ZIP instead.");
+  return zip(entries, "private-profile");
+}
+
+// Our STORE writer always puts the ordinary card first. This hint selects
+// the outer limit only. Both levels still pass the full archive checks.
+async function isProject(file: File) {
+  return (await file.slice(30, 30 + cardName.length).text()) === cardName;
+}
+
+async function openProject(file: File) {
+  if (file.size > MAX_PROJECT) throw Error(limits);
+  const entries = unzip(
+    new Uint8Array(await file.arrayBuffer()),
+    "private-profile",
+  );
+  const card = entries.get(cardName);
+  if (!card || card.length > MAX_PACKAGE)
+    throw Error("Choose a project containing one saved card.");
+  const { saved, image } = await openArchive(
+    new File([Uint8Array.from(card)], cardName),
+  );
+  const sources: Partial<Record<Role, File>> = {};
+  entries.delete(cardName);
+  if (!entries.size) throw Error(mismatch);
+  for (const role of roles) {
+    const ref = saved.assets[role];
+    if (!ref) continue;
+    const key = [...entries.keys()].find((k) => k.startsWith(role + "."));
+    const bytes = key && entries.get(key);
+    if (!bytes) throw Error(mismatch);
+    const { name, type } = await verifyOriginal(bytes, ref.sha256, role);
+    if (key !== name) throw Error(mismatch);
+    sources[role] = new File([Uint8Array.from(bytes)], name, { type });
+    entries.delete(key);
+  }
+  if (entries.size) throw Error("Unexpected files in this private project.");
+  return { saved, image, sources, missing: [] as Role[], project: true };
+}
+
 export async function openCard(files: File[]) {
   const docs = files.filter(
     (f) =>
@@ -89,12 +167,16 @@ export async function openCard(files: File[]) {
     );
   const file = docs[0];
   const zip = /\.zip$/i.test(file.name) || file.type === "application/zip";
+  if (zip && (await isProject(file))) {
+    if (files.length !== 1)
+      throw Error("Choose the private project ZIP on its own.");
+    return openProject(file);
+  }
   if (!zip && file.size > 32768) throw Error("Choose a recipe up to 32 KiB.");
   const { saved, image } = zip
     ? await openArchive(file)
     : { saved: profileSeed(parse(await file.text())), image: undefined };
   const sources: { portrait?: File; banner?: File } = {};
-  const roles = ["portrait", "banner"] as const;
   for (const candidate of files) {
     if (candidate === file) continue;
     if (!candidate.size || candidate.size > MAX_BYTES)
@@ -116,5 +198,5 @@ export async function openCard(files: File[]) {
         missing.join(" and ") +
         " or open the card on its own.",
     );
-  return { saved, image, sources, missing };
+  return { saved, image, sources, missing, project: false };
 }
