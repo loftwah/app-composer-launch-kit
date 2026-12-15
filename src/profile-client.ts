@@ -1,3 +1,4 @@
+import { cardReceipt, openCard, profileSeed } from "./profile-import.js";
 import {
   PRESETS,
   recipe,
@@ -91,6 +92,44 @@ function setExportsReady(ready: boolean) {
   for (const id of ["download", "export-recipe", "export-profile"])
     $<HTMLButtonElement>(id).disabled = !ready;
 }
+function savedDownload(image: {
+  name: string;
+  bytes: Uint8Array<ArrayBuffer>;
+}) {
+  const recovery = $<HTMLAnchorElement>("recover");
+  recovery.href = URL.createObjectURL(
+    new Blob([image.bytes], { type: "image/png" }),
+  );
+  recovery.download = image.name;
+  recovery.hidden = false;
+}
+function clearRecovery() {
+  const recovery = $<HTMLAnchorElement>("recover");
+  if (recovery.hasAttribute("href")) URL.revokeObjectURL(recovery.href);
+  recovery.hidden = true;
+  recovery.removeAttribute("href");
+  showEditActions();
+}
+function showEditActions() {
+  $("card-actions").hidden = false;
+  $("export-status").hidden = false;
+  $("add-original").hidden = true;
+}
+function showMissingOriginal() {
+  const role = (["portrait", "banner"] as const).find(
+    (role) => state.assets[role] && !blobs[role],
+  );
+  if (!role) {
+    showEditActions();
+    return;
+  }
+  $("card-actions").hidden = true;
+  $("export-status").hidden = true;
+  const jump = $<HTMLAnchorElement>("add-original");
+  jump.href = "#" + role;
+  jump.textContent = "Go to " + role + " picker";
+  jump.hidden = false;
+}
 function invalidate() {
   canRestoreAfterPick = false;
   retireExample();
@@ -105,7 +144,10 @@ function invalidate() {
   setExportsReady(false);
   $("cancel").hidden = false;
 }
-async function preview(next: Awaited<ReturnType<typeof renderProfile>>) {
+async function preview(next: {
+  asset: { bytes: Uint8Array<ArrayBuffer> };
+  recipe: ReturnType<typeof profileSeed>;
+}) {
   const replacement = URL.createObjectURL(
     new Blob([next.asset.bytes], { type: "image/png" }),
   );
@@ -128,6 +170,7 @@ function present(
   if (url) URL.revokeObjectURL(url);
   url = replacement;
   current = next;
+  showEditActions();
   $("preview").replaceChildren(img);
   $("feed").replaceChildren(img.cloneNode());
   $<HTMLAnchorElement>("full").href = replacement;
@@ -148,6 +191,7 @@ function present(
     "Rendered locally · actual PNG decoded. Ready to inspect and select.";
 }
 async function render() {
+  if (!$("add-original").hidden) showMissingOriginal();
   renderPending = true;
   const mine = revision,
     signal = controller.signal;
@@ -183,7 +227,11 @@ function download(bytes: Uint8Array, name: string, type: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(local), 30_000);
   $("export-status").textContent =
-    "Selected for export · check your downloads. Apply it deliberately in your owner view; nothing has been published.";
+    name === "profile-card.zip"
+      ? "Check your downloads for profile-card.zip. Open it here again with your original images."
+      : name === "profile-card.json"
+        ? "Check your downloads for profile-card.json. Keep your original images with the recipe."
+        : "Check your downloads for the PNG. Nothing has been published.";
 }
 const encode = (v: unknown) =>
   new TextEncoder().encode(JSON.stringify(v, null, 2) + "\n");
@@ -269,6 +317,8 @@ for (const role of ["portrait", "banner"] as const) {
         role,
         `${file.name} · ${source.width} × ${source.height} px`,
       );
+      if (Object.keys(state.assets).every((key) => blobs[key as Role]))
+        recipeReport("");
       await render();
     } catch (error) {
       if (mine !== revision) return;
@@ -359,26 +409,7 @@ $("export-recipe").onclick = () => {
 $("export-profile").onclick = () => {
   if (!current) return;
   const { asset, recipe: r } = current;
-  const receipt = {
-    format: "linkarooie.share-card",
-    version: 1,
-    profile: r.profile,
-    image: {
-      path: `/brand/generated/${asset.name}`,
-      sha256: asset.sha256,
-      type: "image/png",
-      width: 1200,
-      height: 630,
-      alt: r.text.alt,
-    },
-    text: {
-      name: r.text.name,
-      handle: r.text.handle,
-      description: r.text.description,
-    },
-    preset: r.preset,
-    renderer: r.renderer,
-  };
+  const receipt = cardReceipt(r, asset);
   download(
     zip(
       new Map([
@@ -391,32 +422,40 @@ $("export-profile").onclick = () => {
     "application/zip",
   );
 };
-function importValue(raw: unknown) {
-  const v = raw as Record<string, unknown>;
-  const seed =
-    v?.format === "linkarooie.profile-snapshot" && v.version === 1
-      ? { ...recipe(), profile: v.profile, text: v.text }
-      : raw;
-  const next = validateRecipe(seed);
+function restore(
+  next: ReturnType<typeof profileSeed>,
+  sources: { portrait?: File; banner?: File } = {},
+) {
   invalidate();
+  clearRecovery();
   state = next;
+  $("export-status").textContent =
+    "Keep your original images separately. The ZIP contains your settings and finished PNG.";
   delete blobs.portrait;
   delete blobs.banner;
+  Object.assign(blobs, sources);
   controls();
-  for (const role of ["portrait", "banner"] as const)
+  for (const role of ["portrait", "banner"] as const) {
+    const ref = state.assets[role];
     artworkStatus(
       role,
-      state.assets[role]
-        ? `Choose the original ${role}: ${state.assets[role]!.path}`
-        : `No ${role} selected.`,
+      sources[role]
+        ? sources[role]!.name + " · matched original"
+        : ref
+          ? `Choose the original ${role}: ${ref.path}`
+          : `No ${role} selected.`,
     );
+  }
+}
+function importValue(raw: unknown) {
+  restore(profileSeed(raw));
   void render();
 }
 $("recipe").addEventListener("change", async () => {
   const input = $<HTMLInputElement>("recipe"),
-    file = input.files?.[0];
+    files = Array.from(input.files ?? []);
   input.value = "";
-  if (!file) return;
+  if (!files.length) return;
   if (pendingExample) {
     retireExample();
     $("cancel").hidden = !renderPending;
@@ -424,20 +463,68 @@ $("recipe").addEventListener("change", async () => {
   }
   const read = ++recipeRead,
     mine = revision;
-  const reading = "Reading your recipe locally…";
+  const reading = "Checking your files on this device…";
   recipeReport(reading);
   try {
-    if (file.size > 32768) throw Error("Choose a recipe up to 32 KiB.");
-    const text = await file.text();
-    if (read !== recipeRead || mine !== revision) return;
-    let value: unknown;
-    try {
-      value = JSON.parse(text);
-    } catch {
-      throw Error("Choose a profile recipe or snapshot as JSON.");
+    const { saved, image, sources, missing } = await openCard(files);
+    const stale = () => read !== recipeRead || mine !== revision;
+    if (stale()) return;
+    if (missing.length) {
+      const original = image
+        ? await preview({ recipe: saved, asset: image })
+        : undefined;
+      if (stale()) {
+        if (original) URL.revokeObjectURL(original.replacement);
+        return;
+      }
+      restore(saved);
+      renderPending = false;
+      $("cancel").hidden = true;
+      if (url) URL.revokeObjectURL(url);
+      url = original?.replacement;
+      current = undefined;
+      $("preview").replaceChildren();
+      $("feed").replaceChildren();
+      $("technical").textContent = JSON.stringify(saved, null, 2);
+      const link = $<HTMLAnchorElement>("full");
+      link.removeAttribute("href");
+      const message =
+        "Add your original " + missing.join(" and ") + " to edit this card.";
+      if (original && image) {
+        $("preview").replaceChildren(original.img);
+        $("feed").replaceChildren(original.img.cloneNode());
+        link.href = original.replacement;
+        savedDownload(image);
+      }
+      showMissingOriginal();
+      $("status").textContent =
+        (original ? "Saved PNG from your ZIP. " : "") + message;
+      recipeReport(
+        image
+          ? "ZIP opened. You can download the saved PNG."
+          : "Settings loaded. Add the missing artwork below.",
+      );
+    } else {
+      const rendered = await renderProfile(saved, sources);
+      if (stale()) return;
+      const { img, replacement } = await preview(rendered);
+      if (stale()) {
+        URL.revokeObjectURL(replacement);
+        return;
+      }
+      restore(saved, sources);
+      renderPending = false;
+      $("cancel").hidden = true;
+      present(rendered, img, replacement);
+      if (image) savedDownload(image);
+      recipeReport(
+        files.length > 1
+          ? "Original artwork matched. Your card is ready to edit."
+          : image
+            ? "Card opened from ZIP."
+            : "Recipe loaded locally.",
+      );
     }
-    importValue(value);
-    recipeReport("Recipe loaded locally.");
   } catch (error) {
     if (read === recipeRead && mine === revision) {
       // A refusal sits beside the picker and changes nothing already rendered.
@@ -588,6 +675,7 @@ async function loadExample(id: string) {
     pendingExample = undefined;
     invalidate();
     renderPending = false;
+    clearRecovery();
     state = rendered.recipe;
     delete blobs.portrait;
     delete blobs.banner;
@@ -685,6 +773,7 @@ $("theme").addEventListener("click", () => {
 });
 window.addEventListener("pagehide", () => {
   retireExample();
+  clearRecovery();
   controller.abort();
   if (url) URL.revokeObjectURL(url);
   for (const u of comparisonURLs) URL.revokeObjectURL(u);

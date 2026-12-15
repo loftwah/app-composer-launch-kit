@@ -84,6 +84,7 @@ const paths = [
   "/profile.css",
   "/modules/profile.js",
   "/modules/profile-client.js",
+  "/modules/profile-import.js",
   "/modules/font-coverage.js",
   "/presets.json",
   "/brand/night-signal-icon-32.png",

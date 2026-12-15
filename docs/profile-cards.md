@@ -41,6 +41,12 @@ See `public/examples/river-typography.json` for a complete text-only recipe, `ni
 
 Saving a recipe excludes original private source images. Reopening a recipe deliberately asks for matching files again. Deliberately removing that media reference permits selecting a replacement. Examples bundle their explicitly public fictional source assets, identified by SHA-256; ordinary user exports do not.
 
+## Reopen a saved card
+
+Choose **Open saved card** and select the ZIP from **Save card ZIP**. You can download its original PNG without unpacking anything. This is useful if another browser renders the same settings a little differently.
+
+To edit the artwork, select the ZIP or JSON recipe together with the original portrait and banner. File order and names can change. Launch Kit matches each image by SHA-256 on your device. If the images are in different folders, open the ZIP or recipe first and add them separately. The ZIP contains the finished card and its settings. Keep the original photos separately.
+
 ## Profile owner hand-off
 
 A profile owner may import a bounded JSON seed:

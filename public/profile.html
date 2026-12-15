@@ -116,17 +116,21 @@
             </p>
             <button id="cancel" class="text-button" hidden>Cancel</button>
           </div>
-          <div class="actions">
+          <a class="preview-link" id="recover" hidden
+            >Download original PNG from ZIP</a
+          >
+          <a id="add-original" class="preview-link" hidden></a>
+          <div class="actions" id="card-actions">
             <button id="download" disabled>Download this card</button
             ><button class="secondary" id="export-recipe" disabled>
               Save recipe</button
             ><button class="secondary" id="export-profile" disabled>
-              Download adoption ZIP
+              Save card ZIP
             </button>
           </div>
           <p class="small" id="export-status" role="status">
-            Rendered locally → selected for export → apply to draft → publish →
-            verify served result.
+            Save a recipe for the settings or a ZIP for the settings and PNG.
+            Keep your original images separately.
           </p>
           <details>
             <summary>Inspect at full size and feed size</summary>
@@ -145,6 +149,22 @@
           <a id="return" hidden>Return to your profile</a>
         </section>
         <section class="profile-controls" aria-label="Card controls">
+          <div class="open-card">
+            <label class="file-button secondary"
+              >Open saved card<input
+                id="recipe"
+                type="file"
+                multiple
+                accept=".zip,application/zip,.json,application/json,image/png,image/jpeg,image/webp"
+                aria-describedby="recipe-help recipe-status"
+            /></label>
+            <p id="recipe-help">
+              Choose a profile ZIP, recipe or profile snapshot. To edit a card
+              with artwork, select its original images at the same time. You can
+              also open the ZIP alone to get the finished PNG.
+            </p>
+            <p id="recipe-status" role="status" aria-live="polite"></p>
+          </div>
           <form id="profile-controls">
             <fieldset>
               <legend>Your public words</legend>
@@ -234,21 +254,6 @@
           <a class="preview-link" href="#preview-title"
             >Review and download your card ↑</a
           >
-          <label class="file-button secondary"
-            >Open recipe or profile snapshot<input
-              id="recipe"
-              type="file"
-              accept="application/json,.json"
-              aria-describedby="recipe-status"
-          /></label>
-          <p id="recipe-status" class="small" role="status" aria-live="polite">
-            Choose a JSON file up to 32 KiB. Your card stays here until the file
-            opens.
-          </p>
-          <p class="small">
-            Recipes contain settings and source hashes. Original images are
-            excluded; choose matching files again.
-          </p>
         </section>
       </div>
       <section class="finished">

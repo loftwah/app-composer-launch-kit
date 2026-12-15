@@ -291,3 +291,42 @@ header nav [aria-current] {
   line-height: 1.4;
   min-height: 44px;
 }
+
+.open-card {
+  margin-bottom: 1.5rem;
+}
+.open-card .file-button {
+  width: 100%;
+}
+.open-card p {
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  margin: 0.65rem 0 0;
+}
+#recipe-help {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+#recipe-status:empty {
+  margin: 0;
+}
+#recover[hidden],
+#add-original[hidden],
+#card-actions[hidden] {
+  display: none;
+}
+.open-card:has([aria-invalid="true"]) #recipe-status {
+  color: var(--signal-text);
+}
+
+.live-preview:has(#card-actions[hidden]) #recover:not([hidden]) {
+  background: var(--signal);
+  color: var(--on-signal);
+  justify-content: center;
+  padding: 0.75rem;
+  border-radius: 10px;
+  text-decoration: none;
+}
+#add-original {
+  margin-top: 0;
+}

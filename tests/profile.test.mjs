@@ -607,3 +607,79 @@ test("replace loaded artwork directly but require the matching original when reo
     );
   });
 });
+test("reopen a ZIP, recover the exact PNG offline and match renamed originals by content", async () => {
+  await withRenderer(async ({ page, origin }) => {
+    page.setDefaultTimeout(8000);
+    await page.goto(origin + "/profile.html?example=night-signal-artwork");
+    await page.waitForSelector("#download:enabled");
+    await page.setInputFiles(
+      "#portrait",
+      "public/examples/field-landscape.png",
+    );
+    await page.waitForSelector("#download:enabled");
+    const take = async (id) => {
+      const [d] = await Promise.all([
+        page.waitForEvent("download"),
+        page.click("#" + id),
+      ]);
+      return readFile(await d.path());
+    };
+    const png = await take("download");
+    const file = {
+      name: "card.zip",
+      mimeType: "application/zip",
+      buffer: await take("export-profile"),
+    };
+    const source = async (name, path) => ({
+      name,
+      mimeType: "image/png",
+      buffer: await readFile("public/examples/" + path + ".png"),
+    });
+    const portrait = await source("renamed.png", "field-landscape"),
+      banner = await source("other.png", "night-signal-optional-art");
+    await page.context().setOffline(true);
+    await page.setInputFiles("#recipe", file);
+    await page.waitForSelector("#recover:visible");
+    assert.deepEqual(await take("recover"), png);
+    assert.equal(await page.isEnabled("#download"), false);
+    await page.setInputFiles("#recipe", [portrait, file]);
+    await page.waitForSelector('#recipe[aria-invalid="true"]');
+    assert.deepEqual(await take("recover"), png);
+    await page.setInputFiles("#recipe", [banner, file, portrait]);
+    await page.waitForSelector("#download:enabled");
+    assert.deepEqual(await take("download"), png);
+    assert.match(await page.textContent("#portrait-info"), /renamed.png/);
+    await page.fill("[name=name]", "Reopened");
+    await page.waitForSelector("#download:enabled");
+    assert.notDeepEqual(await take("download"), png);
+  });
+});
+
+test("reject edited ZIP receipts, unexpected members and changed PNGs even with valid ZIP checksums", async () => {
+  const { openArchive, cardReceipt } =
+    await import("../dist/modules/profile-import.js");
+  const { zip } = await import("../dist/modules/archive.js");
+  const source = await readFile("public/examples/river-typography.png");
+  const settings = JSON.parse(
+    await readFile("public/examples/river-typography.json", "utf8"),
+  );
+  const sha256 = createHash("sha256").update(source).digest("hex");
+  const name = "profile-" + sha256 + ".png";
+  const receipt = cardReceipt(settings, { sha256, name });
+  const files = new Map([
+    [name, source],
+    ["share-card.json", Buffer.from(JSON.stringify(receipt))],
+    ["profile-card.json", Buffer.from(JSON.stringify(settings))],
+  ]);
+  const read = () => openArchive(new File([zip(files)], "card.zip"));
+  assert.equal((await read()).image.name, name);
+  files.set("extra.json", Buffer.from("{}"));
+  await assert.rejects(read(), /one saved/);
+  files.delete("extra.json");
+  files.set(name, source.subarray(0, 60));
+  await assert.rejects(read(), /don’t match/);
+  files.set(name, source);
+  receipt.text.name = "Unexpected";
+  files.set("share-card.json", Buffer.from(JSON.stringify(receipt)));
+  await assert.rejects(read(), /don’t match/);
+});
