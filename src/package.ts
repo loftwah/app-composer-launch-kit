@@ -15,15 +15,30 @@ export interface Kit {
   sourceSha256: string;
 }
 export async function validatePackage(bytes: Uint8Array): Promise<Kit> {
+  return readPackage(bytes, false);
+}
+
+// Only the local editor can inspect icon-only exports. Composer adoption
+// continues to require a complete package including the social image.
+export async function reviewPackage(bytes: Uint8Array): Promise<Kit> {
+  return readPackage(bytes, true);
+}
+
+async function readPackage(
+  bytes: Uint8Array,
+  allowIconsOnly: boolean,
+): Promise<Kit> {
   const files = unzip(bytes),
-    expected = [
-      ...OUTPUTS.map((o) => o.name),
-      "social-1200x630.png",
-      "site.webmanifest",
-      "head.html",
-      "launch-kit.json",
-      "readme.txt",
-    ];
+    social = "social-1200x630.png",
+    images = OUTPUTS.map((o): string => o.name);
+  if (!allowIconsOnly || files.has(social)) images.push(social);
+  const expected = [
+    ...images,
+    "site.webmanifest",
+    "head.html",
+    "launch-kit.json",
+    "readme.txt",
+  ];
   if (
     files.size !== expected.length ||
     [...files.keys()].some((name) => !expected.includes(name))
@@ -50,7 +65,7 @@ export async function validatePackage(bytes: Uint8Array): Promise<Kit> {
     !("source" in raw) ||
     !("assets" in raw) ||
     !Array.isArray(raw.assets) ||
-    raw.assets.length !== 9
+    raw.assets.length !== images.length
   )
     throw Error("Unsupported Launch Kit package version.");
   const settings = validateSettings(raw.settings),
@@ -79,9 +94,8 @@ export async function validatePackage(bytes: Uint8Array): Promise<Kit> {
       typeof item.sha256 !== "string"
     )
       throw Error("Invalid asset inventory.");
-    const known = OUTPUTS.find((o) => o.name === item.name),
-      social = item.name === "social-1200x630.png";
-    if (!known && !social) throw Error("Unknown output asset.");
+    const known = OUTPUTS.find((o) => o.name === item.name);
+    if (!images.includes(item.name)) throw Error("Unknown output asset.");
     const width = known?.size ?? 1200,
       height = known?.size ?? 630,
       data = files.get(item.name)!;

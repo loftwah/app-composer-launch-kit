@@ -378,17 +378,16 @@ A purple analogue radio tuning in beside a curious moth.</textarea>
             </fieldset>
           </form>
           <details class="reopen">
-            <summary>Reopen a configuration</summary>
+            <summary>Open a saved kit</summary>
             <p class="small">
-              Choose launch-kit.json, then the original source image. Source
-              bytes are never included automatically. A mismatched image is
-              refused.
+              Choose launch-kit.zip to compare or download saved PNGs. To edit
+              from launch-kit.json, you’ll also need the original image.
             </p>
             <label
-              >Launch Kit configuration<input
+              >Package ZIP or settings JSON<input
                 id="config"
                 type="file"
-                accept="application/json"
+                accept=".zip,application/zip,.json,application/json"
             /></label>
             <p
               id="config-status"
@@ -615,6 +614,53 @@ A purple analogue radio tuning in beside a curious moth.</textarea>
           >
         </li>
       </ul>
+    </dialog>
+    <dialog id="saved-kit" aria-labelledby="saved-heading">
+      <div class="crop-heading">
+        <h2 id="saved-heading">Saved kit</h2>
+        <button id="saved-close" type="button" class="secondary" autofocus>
+          Close
+        </button>
+      </div>
+      <label>PNG to compare<select id="saved-output"></select></label>
+      <div class="saved-images">
+        <figure>
+          <figcaption>Saved</figcaption>
+          <div id="saved-image"></div>
+        </figure>
+        <figure id="current-figure">
+          <figcaption>In the editor</figcaption>
+          <div id="current-image"></div>
+        </figure>
+      </div>
+      <p id="saved-status" role="status"></p>
+      <div class="saved-actions">
+        <button type="button" id="saved-download">Download saved PNG</button>
+        <button
+          type="button"
+          class="secondary"
+          id="editor-changes"
+          aria-describedby="changes-note"
+        ></button>
+      </div>
+      <p id="changes-note" class="small">
+        The updates ZIP contains only changed PNGs from the editor. Download the
+        full package for settings, markup and the manifest.
+      </p>
+      <section class="saved-edit">
+        <h3>Edit this kit</h3>
+        <p id="saved-help"></p>
+        <label id="original-label"
+          >Original image<input
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            id="saved-original"
+        /></label>
+        <p id="original-status" role="status"></p>
+        <button type="button" id="saved-apply" class="secondary">
+          Replace editor settings
+        </button>
+      </section>
     </dialog>
     <dialog id="crop-dialog" aria-labelledby="crop-heading">
       <div class="crop-heading">

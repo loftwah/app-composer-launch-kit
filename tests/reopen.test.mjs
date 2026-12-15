@@ -1,0 +1,115 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { withRenderer } from "../scripts/profile-render.mjs";
+import { reviewPackage, validatePackage } from "../dist/modules/package.js";
+import { unzip } from "../dist/modules/archive.js";
+import { PNG } from "pngjs";
+
+async function downloaded(page, selector) {
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    page.click(selector),
+  ]);
+  return readFile(await file.path());
+}
+for (const icons of [false, true]) {
+  test(
+    "Reopen a " +
+      (icons ? "set of icons" : "full kit") +
+      " without overwriting current work",
+    async () => {
+      await withRenderer(async ({ page, origin, externalRequestsBlocked }) => {
+        page.setDefaultTimeout(6000);
+        await page.goto(origin + (icons ? "/?operation=icons" : "/"));
+        const ready = () => page.waitForSelector("#export:enabled");
+        await ready();
+        const buffer = await downloaded(page, "#export");
+        const kit = await reviewPackage(buffer);
+        if (icons) await assert.rejects(validatePackage(buffer));
+        else await validatePackage(buffer);
+        await page.selectOption("[name=fit]", "cover");
+        await ready();
+        await page.press("[name=zoom]", "ArrowRight");
+        await ready();
+        const current = await reviewPackage(
+          new Uint8Array(await downloaded(page, "#export")),
+        );
+        await page.click(".reopen summary");
+        const open = (bytes) =>
+          page.setInputFiles("#config", {
+            name: "launch-kit.zip",
+            mimeType: "application/zip",
+            buffer: bytes,
+          });
+        await open(buffer.subarray(0, 512));
+        await page.waitForSelector("#config-status.error");
+        assert(await page.isEnabled("#export"));
+        await open(buffer);
+        await page.waitForSelector("#saved-kit[open]");
+        assert.equal(
+          await page.locator("#saved-output option").count(),
+          icons ? 8 : 9,
+        );
+        const changed = unzip(
+          new Uint8Array(await downloaded(page, "#editor-changes")),
+        );
+        const expected = new Map(
+          [...current.files].filter(
+            ([name, data]) =>
+              name.endsWith(".png") &&
+              !Buffer.from(data).equals(kit.files.get(name)),
+          ),
+        );
+        assert(expected.size > 0);
+        assert.deepEqual(changed, expected);
+        await page.selectOption("#saved-output", "favicon-16.png");
+        const saved = await downloaded(page, "#saved-download");
+        assert.deepEqual(
+          new Uint8Array(saved),
+          Uint8Array.from(kit.files.get("favicon-16.png")),
+        );
+        assert.equal(PNG.sync.read(saved).width, 16);
+        await page.keyboard.press("Escape");
+        await page.waitForSelector("#saved-kit", { state: "hidden" });
+        assert.equal(await page.inputValue("[name=fit]"), "cover");
+        await open(buffer);
+        await page.click("#saved-apply");
+        await ready();
+        assert.equal(await page.inputValue("[name=fit]"), kit.settings.fit);
+        await open(buffer);
+        await page.waitForSelector("#saved-kit[open]");
+        assert(await page.isHidden("#editor-changes"));
+        await page.click("#saved-close");
+        await page.setInputFiles(
+          "#source",
+          "public/brand/launch-kit-social-20261118.png",
+        );
+        await ready();
+        await open(buffer);
+        await page.waitForSelector("#saved-kit[open]");
+        await page.setInputFiles(
+          "#saved-original",
+          "public/brand/launch-kit-social-20261118.png",
+        );
+        await page.waitForSelector('#original-status:text("exact original")');
+        assert(await page.isDisabled("#saved-apply"));
+        await page.setInputFiles(
+          "#saved-original",
+          "public/brand/night-signal-20261023.png",
+        );
+        await page.click("#saved-apply");
+        await ready();
+        assert.equal(
+          (
+            await reviewPackage(
+              new Uint8Array(await downloaded(page, "#export")),
+            )
+          ).sourceSha256,
+          kit.sourceSha256,
+        );
+        assert.equal(externalRequestsBlocked(), 0);
+      });
+    },
+  );
+}

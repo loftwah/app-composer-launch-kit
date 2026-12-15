@@ -1,4 +1,7 @@
 import {
+  MAX_BYTES,
+  inspectRaster,
+  sha256,
   DEFAULTS,
   contrast,
   validateSettings,
@@ -11,7 +14,8 @@ import {
   type Source,
   type Asset,
 } from "./processing.js";
-import { zip } from "./archive.js";
+import { reviewPackage, type Kit } from "./package.js";
+import { MAX_PACKAGE, zip } from "./archive.js";
 import { MAX_PALETTE_BYTES, parseStudioPalette } from "./palette.js";
 import { descriptionForSource } from "./alt.js";
 import { THEME_KEY, savedTheme } from "./theme.js";
@@ -337,6 +341,7 @@ async function choose(
   action: "local" | "sample" | "initial-sample" | "restore" = "local",
   keep = packageReady || reading?.keep === true,
   preset?: Settings,
+  savedDigest?: string,
 ) {
   if (action !== "initial-sample") loadingInitialSample = false;
   invalidate();
@@ -356,8 +361,8 @@ async function choose(
     }
     if (
       action !== "sample" &&
-      expectedSource &&
-      expectedSource !== next.digest
+      (savedDigest ?? expectedSource) &&
+      (savedDigest ?? expectedSource) !== next.digest
     ) {
       next.bitmap.close();
       throw Error(
@@ -373,6 +378,7 @@ async function choose(
       action === "sample" ||
       action === "initial-sample" ||
       (action === "restore" && sourceIsSample);
+    if (savedDigest && preset) loadSettings(preset);
     if (action === "sample") {
       settings = { ...(preset ?? DEFAULTS) };
       sampleTitle = settings.title;
@@ -740,6 +746,166 @@ function configMessage(error?: unknown) {
         : "That configuration could not be read.";
   configStatus.classList.toggle("error", error !== undefined);
 }
+const savedDialog = $<HTMLDialogElement>("saved-kit");
+function showSaved(kit: Kit) {
+  const select = $<HTMLSelectElement>("saved-output"),
+    original = $<HTMLInputElement>("saved-original"),
+    apply = $<HTMLButtonElement>("saved-apply"),
+    sameSource = source?.digest === kit.sourceSha256,
+    current = packageReady ? files : new Map<string, Uint8Array>(),
+    previewUrls: string[] = [];
+  const outputs = [...kit.files]
+    .filter(([name]) => name.endsWith(".png"))
+    .map(([name, bytes]) => {
+      const live = current.get(name);
+      const changed =
+        live &&
+        (live.length !== bytes.length || !live.every((b, i) => b === bytes[i]));
+      return { name, bytes, live, changed };
+    })
+    .sort((a, b) => Number(!!b.changed) - Number(!!a.changed));
+  const updates = new Map<string, Uint8Array>();
+  for (const { name, changed, live } of outputs)
+    if (changed && live) updates.set(name, live);
+  const changes = $<HTMLButtonElement>("editor-changes"),
+    differences = updates.size;
+  changes.hidden = $("changes-note").hidden = !differences;
+  changes.textContent =
+    "Download " + differences + " updated PNG" + (differences === 1 ? "" : "s");
+  changes.onclick = () =>
+    download(zip(updates), "launch-kit-updates.zip", "application/zip");
+  const compared = outputs.filter((o) => o.live).length;
+  $("saved-heading").textContent = "Saved kit · " + kit.settings.title;
+  select.replaceChildren(
+    ...outputs.map(
+      ({ name, changed }) =>
+        new Option(name + (changed ? " · changed" : ""), name),
+    ),
+  );
+  function clearImages() {
+    $("saved-image").replaceChildren();
+    $("current-image").replaceChildren();
+    for (const url of previewUrls.splice(0)) URL.revokeObjectURL(url);
+  }
+  function preview(id: string, bytes: Uint8Array, alt: string) {
+    const img = new Image();
+    img.src = URL.createObjectURL(
+      new Blob([Uint8Array.from(bytes)], { type: "image/png" }),
+    );
+    previewUrls.push(img.src);
+    img.alt = alt;
+    $(id).append(img);
+  }
+  function update() {
+    clearImages();
+    const { name, bytes, live, changed } = outputs[select.selectedIndex]!;
+    const { width, height } = inspectRaster(bytes);
+    preview("saved-image", bytes, "Saved " + name);
+    $("current-figure").hidden = !live;
+    if (live) preview("current-image", live, "Editor " + name);
+    $("saved-status").textContent =
+      width +
+      " × " +
+      height +
+      " px · " +
+      (!live
+        ? "No matching PNG in the editor."
+        : (changed ? "Different file bytes." : "Identical file bytes.") +
+          " " +
+          differences +
+          " of " +
+          compared +
+          " compared PNGs changed.");
+    $("saved-download").onclick = () => download(bytes, name, "image/png");
+  }
+  select.onchange = update;
+  update();
+  $("saved-close").onclick = () => savedDialog.close();
+  $("original-label").hidden = sameSource;
+  $("original-status").textContent = "";
+  $("saved-help").textContent =
+    (sameSource
+      ? "The original image is already in the editor."
+      : "The ZIP leaves out the original artwork. Choose it to unlock editing.") +
+    (operation === "icons" && kit.files.has("social-1200x630.png")
+      ? " This editor exports icons only."
+      : operation === "package" && !kit.files.has("social-1200x630.png")
+        ? " This editor also generates a social image."
+        : "");
+  apply.disabled = !sameSource;
+  apply.textContent = sameSource
+    ? "Replace editor settings"
+    : "Replace artwork and settings";
+  let matched: File | undefined;
+  let request = 0;
+  original.onchange = async () => {
+    const file = original.files?.[0],
+      token = ++request;
+    matched = undefined;
+    apply.disabled = true;
+    $("original-status").textContent = "Checking the image…";
+    try {
+      if (
+        !file ||
+        file.size > MAX_BYTES ||
+        (await sha256(new Uint8Array(await file.arrayBuffer()))) !==
+          kit.sourceSha256
+      )
+        throw Error(
+          "Choose the exact original image. Your editor hasn’t changed.",
+        );
+      if (token !== request) return;
+      matched = file;
+      apply.disabled = false;
+      $("original-status").textContent = "Original image confirmed.";
+    } catch (error) {
+      if (token === request)
+        $("original-status").textContent =
+          error instanceof Error
+            ? error.message
+            : "Choose the original image again.";
+    }
+  };
+  apply.onclick = () => {
+    if (!matched && source?.digest !== kit.sourceSha256) return;
+    savedDialog.close();
+    if (matched)
+      void choose(
+        matched,
+        "local",
+        packageReady,
+        kit.settings,
+        kit.sourceSha256,
+      );
+    else {
+      invalidate();
+      clearTimeout(timer);
+      loadSettings(kit.settings);
+      void render();
+    }
+    status.scrollIntoView({ block: "center" });
+  };
+  savedDialog.onclose = () => {
+    request++;
+    clearImages();
+    original.value = "";
+    original.onchange = select.onchange = null;
+    changes.onclick = apply.onclick = $("saved-download").onclick = null;
+    savedDialog.onclose = null;
+    configInput.focus({ preventScroll: true });
+  };
+  savedDialog.showModal();
+}
+function loadSettings(saved: Settings) {
+  settings = saved;
+  fill(settings);
+  altIsSampleCopy = false;
+  $("alt-hint").textContent = "";
+  titleIsSampleCopy = false;
+  titleGuidance();
+  clearPalette();
+  expectedSource = undefined;
+}
 configInput.addEventListener("change", async () => {
   const file = configInput.files?.[0];
   configInput.value = "";
@@ -749,6 +915,25 @@ configInput.addEventListener("change", async () => {
   configMessage();
   let reopened: { settings: Settings; source: string } | undefined;
   try {
+    if (/\.zip$/i.test(file.name) || file.type === "application/zip") {
+      if (file.size > MAX_PACKAGE)
+        throw Error("Choose a Launch Kit ZIP up to 8 MiB.");
+      configStatus.textContent = "Checking the saved PNGs…";
+      try {
+        const kit = await reviewPackage(
+          new Uint8Array(await file.arrayBuffer()),
+        );
+        if (read !== configRead || current !== revision) return;
+        showSaved(kit);
+      } catch {
+        throw Error(
+          "Couldn’t verify this package. Choose an unmodified Launch Kit ZIP or open its launch-kit.json file.",
+        );
+      } finally {
+        if (read === configRead) configStatus.textContent = "";
+      }
+      return;
+    }
     if (file.size > 32768)
       throw Error("Choose a Launch Kit configuration under 32 KiB.");
     const raw: unknown = JSON.parse(await file.text());
@@ -783,13 +968,8 @@ configInput.addEventListener("change", async () => {
   // rejection above left the ready files, exports and focus untouched.
   invalidate();
   clearTimeout(timer);
-  settings = reopened.settings;
-  fill(settings);
-  altIsSampleCopy = false;
-  $("alt-hint").textContent = "";
-  titleIsSampleCopy = false;
-  titleGuidance();
-  clearPalette();
+  loadSettings(reopened.settings);
+  sourceBlob = undefined;
   expectedSource = reopened.source;
   source?.bitmap.close();
   source = undefined;
@@ -848,6 +1028,7 @@ $("theme").addEventListener("click", () => {
   } catch {}
 });
 window.addEventListener("pagehide", () => {
+  savedDialog.close();
   closeCrops();
   controller.abort();
   clearTimeout(timer);
