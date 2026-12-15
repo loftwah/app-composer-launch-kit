@@ -115,6 +115,11 @@
             Compare crops on light and dark tabs, a phone and a shared link.
             Download the icons, social card and web manifest together.
           </p>
+          <p id="device-note">
+            On desktop, choose local artwork and save the package. On a phone,
+            check that your browser can save PNGs and reopen ZIP files. Phone
+            file handling was checked in emulation.
+          </p>
         </div>
         <div class="primary-actions">
           <button id="compare-crops" aria-haspopup="dialog" disabled>
@@ -179,7 +184,7 @@
                 id="source"
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
-                aria-describedby="source-info source-status"
+                aria-describedby="source-info source-status device-note"
             /></label>
             <p
               id="source-status"

@@ -1641,3 +1641,9 @@ button.swatch[aria-pressed="true"] {
   min-height: 44px;
   align-items: center;
 }
+
+main .intro #device-note {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+}
