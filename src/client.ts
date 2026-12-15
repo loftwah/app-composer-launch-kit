@@ -590,11 +590,14 @@ if (altField instanceof HTMLTextAreaElement)
     altIsSampleCopy = false;
     $("alt-hint").textContent = "";
   });
-input.addEventListener("change", () => {
+function takeSelectedFile() {
   const file = input.files?.[0];
+  if (!file) return false;
   input.value = "";
-  if (file) void choose(file);
-});
+  void choose(file);
+  return true;
+}
+input.addEventListener("change", takeSelectedFile);
 const drop = $("drop");
 drop.addEventListener("dragover", (e) => {
   e.preventDefault();
@@ -777,7 +780,7 @@ $("crop-close").onclick = closeCrops;
 cropDialog.oncancel = closeCrops;
 
 function exportPackage() {
-  if (!files.size) return;
+  if (!packageReady || !files.size) return;
   download(zip(files), "launch-kit.zip", "application/zip");
   $("export-status").textContent =
     "Export requested · check your browser downloads. Nothing has been imported or published.";
@@ -1328,4 +1331,6 @@ function revealStudioPalette() {
 }
 revealStudioPalette();
 window.addEventListener("hashchange", revealStudioPalette);
-void sample("night-signal", "initial-sample");
+// Native file selection can finish while the module graph is loading.
+// Consume the retained file once, before starting any fictional example.
+if (!takeSelectedFile()) void sample("night-signal", "initial-sample");

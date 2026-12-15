@@ -173,3 +173,41 @@ for (const icons of [false, true]) {
     },
   );
 }
+
+for (const query of ["?operation=icons", ""]) {
+  test(
+    "A file chosen before the editor starts wins over the sample " + query,
+    async () => {
+      await withRenderer(async ({ page, origin }) => {
+        const { createHash } = await import("node:crypto");
+        const chosen = await readFile("public/examples/field-landscape.png");
+        const start = Promise.withResolvers();
+        await page.route("**/modules/client.js", async (route) => {
+          await start.promise;
+          await route.fallback();
+        });
+        page.setDefaultTimeout(8000);
+        await page.goto(origin + "/" + query, { waitUntil: "commit" });
+        try {
+          await page.locator("#source").setInputFiles({
+            name: "selected.png",
+            mimeType: "image/png",
+            buffer: chosen,
+          });
+        } finally {
+          start.resolve();
+        }
+        await page.waitForSelector("#export:enabled");
+        const exported = await reviewPackage(await downloaded(page, "#export"));
+        assert.equal(
+          exported.sourceSha256,
+          createHash("sha256").update(chosen).digest("hex"),
+        );
+        assert.match(
+          await page.locator("#source-info").innerText(),
+          /selected.png/,
+        );
+      });
+    },
+  );
+}
