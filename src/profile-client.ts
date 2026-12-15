@@ -226,12 +226,11 @@ function download(bytes: Uint8Array, name: string, type: string) {
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(local), 30_000);
-  $("export-status").textContent =
-    name === "profile-card.zip"
-      ? "Check your downloads for profile-card.zip. Open it here again with your original images."
-      : name === "profile-card.json"
-        ? "Check your downloads for profile-card.json. Keep your original images with the recipe."
-        : "Check your downloads for the PNG. Nothing has been published.";
+  $("export-status").textContent = name.endsWith(".zip")
+    ? `Check your downloads for ${name}. Open it here again with your original images.`
+    : name === "profile-card.json"
+      ? "Check your downloads for profile-card.json. Keep your original images with the recipe."
+      : "Check your downloads for the PNG. Nothing has been published.";
 }
 const encode = (v: unknown) =>
   new TextEncoder().encode(JSON.stringify(v, null, 2) + "\n");
@@ -408,7 +407,13 @@ $("export-recipe").onclick = () => {
 };
 $("export-profile").onclick = () => {
   if (!current) return;
-  const { asset, recipe: r } = current;
+  saveProfile(current);
+};
+function saveProfile(
+  card: Awaited<ReturnType<typeof renderProfile>>,
+  name = "profile-card.zip",
+) {
+  const { asset, recipe: r } = card;
   const receipt = cardReceipt(r, asset);
   download(
     zip(
@@ -418,10 +423,10 @@ $("export-profile").onclick = () => {
         ["share-card.json", encode(receipt)],
       ]),
     ),
-    "profile-card.zip",
+    name,
     "application/zip",
   );
-};
+}
 function restore(
   next: ReturnType<typeof profileSeed>,
   sources: { portrait?: File; banner?: File } = {},
@@ -559,12 +564,12 @@ $("compare").onclick = async () => {
   try {
     const snapshot = read(),
       mine = revision;
-    button.textContent = "Rendering three candidates…";
+    button.textContent = "Rendering five treatments…";
     const values: {
       id: PresetId;
       result: Awaited<ReturnType<typeof renderProfile>>;
     }[] = [];
-    for (const id of ["typography", "portrait", "editorial"] as const) {
+    for (const { id } of PRESETS) {
       signal.throwIfAborted();
       const p = recipe(id);
       values.push({
@@ -580,6 +585,56 @@ $("compare").onclick = async () => {
     for (const u of comparisonURLs) URL.revokeObjectURL(u);
     comparisonURLs.length = 0;
     $("comparisons").replaceChildren();
+    const sheet = document.createElement("button");
+    sheet.className = "secondary";
+    sheet.type = "button";
+    sheet.textContent = "Save comparison sheet (PNG)";
+    const note = document.createElement("p");
+    note.className = "small";
+    note.setAttribute("role", "status");
+    note.textContent =
+      "Five cards ready. Save one ZIP to edit later or take the sheet to compare all five.";
+    const cards: HTMLImageElement[] = [];
+    const active = () => sheet.isConnected && !signal.aborted;
+    sheet.onclick = async () => {
+      if (!active() || sheet.disabled) return;
+      sheet.disabled = true;
+      try {
+        await Promise.all(cards.map((img) => img.decode()));
+        if (!active()) return;
+        const canvas = document.createElement("canvas");
+        canvas.width = 1320;
+        canvas.height = cards.length * 744 + 60;
+        const c = canvas.getContext("2d");
+        if (!c) throw Error();
+        c.fillStyle = "#141414";
+        c.fillRect(0, 0, canvas.width, canvas.height);
+        c.font = 'bold 38px "Space Grotesk",sans-serif';
+        cards.forEach((img, i) => {
+          const y = i * 744;
+          c.fillStyle = "#fc5b05";
+          c.fillText("0" + (i + 1), 60, y + 78);
+          c.fillStyle = "white";
+          c.fillText(PRESETS[i]!.name, 148, y + 78);
+          c.drawImage(img, 60, y + 114);
+        });
+        const png = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob(resolve, "image/png"),
+        );
+        if (!png) throw Error();
+        const bytes = new Uint8Array(await png.arrayBuffer());
+        if (!active()) return;
+        download(bytes, "profile-comparison.png", "image/png");
+        note.textContent = "Check your downloads for profile-comparison.png.";
+      } catch {
+        if (active())
+          note.textContent =
+            "Couldn’t make the sheet. Save individual ZIPs instead.";
+      } finally {
+        sheet.disabled = false;
+      }
+    };
+    $("comparisons").append(sheet, note);
     for (const { id, result } of values) {
       const u = URL.createObjectURL(
         new Blob([result.asset.bytes], { type: "image/png" }),
@@ -618,14 +673,34 @@ $("compare").onclick = async () => {
         $("cancel").hidden = true;
         if (focused) button.focus();
       };
-      $("comparisons").append(b);
+      cards.push(img);
+      const save = document.createElement("button");
+      save.className = "secondary";
+      save.type = "button";
+      save.textContent =
+        "Save " + PRESETS.find((p) => p.id === id)!.name + " ZIP";
+      save.onclick = () => {
+        if (!active()) return;
+        try {
+          const name = "profile-" + id + ".zip";
+          saveProfile(result, name);
+          note.textContent =
+            "Check your downloads for " +
+            name +
+            ". Keep the original artwork to edit this card.";
+        } catch {
+          note.textContent =
+            "Couldn’t package this card. Choose it to download its PNG.";
+        }
+      };
+      $("comparisons").append(b, save);
     }
   } catch (error) {
     if (!signal.aborted) report(error);
   } finally {
     comparing = false;
     button.removeAttribute("aria-disabled");
-    button.textContent = "Compare three treatments";
+    button.textContent = "Compare five treatments";
   }
 };
 const EXAMPLES = new Set([

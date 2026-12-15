@@ -683,3 +683,71 @@ test("reject edited ZIP receipts, unexpected members and changed PNGs even with 
   files.set("share-card.json", Buffer.from(JSON.stringify(receipt)));
   await assert.rejects(read(), /don’t match/);
 });
+
+test("comparison sheet and editable ZIPs use all five exact previews without replacing the editor", async () => {
+  const { PNG } = await import("pngjs");
+  const { unzip } = await import("../dist/modules/archive.js");
+  await withRenderer(async ({ page, origin }) => {
+    await page.goto(origin + "/profile.html?example=night-signal-artwork");
+    await page.waitForSelector("#download:enabled");
+    const original = await page.locator("#preview img").getAttribute("src");
+    await page.click("#compare");
+    await page.waitForSelector("#comparisons .comparison");
+    const take = async (button) => {
+      const [file] = await Promise.all([
+        page.waitForEvent("download"),
+        button.click(),
+      ]);
+      return readFile(await file.path());
+    };
+    const sheet = PNG.sync.read(
+      await take(page.locator("#comparisons button").first()),
+    );
+    assert.equal(sheet.width, 1320);
+    assert.equal(sheet.height, 3780);
+    for (const [i, preset] of PRESETS.entries()) {
+      const button = page.locator(".comparison").nth(i);
+      const preview = await button
+        .locator("img")
+        .evaluate(async (img) =>
+          Array.from(
+            new Uint8Array(
+              await crypto.subtle.digest(
+                "SHA-256",
+                await (await fetch(img.src)).arrayBuffer(),
+              ),
+            ),
+          ),
+        );
+      const pack = unzip(
+        await take(
+          page.getByRole("button", { name: "Save " + preset.name + " ZIP" }),
+        ),
+      );
+      assert.equal(
+        JSON.parse(new TextDecoder().decode(pack.get("profile-card.json")))
+          .preset.id,
+        preset.id,
+      );
+      const png = pack.get(
+        "profile-" + Buffer.from(preview).toString("hex") + ".png",
+      );
+      assert.ok(png);
+      const decoded = PNG.sync.read(Buffer.from(png));
+      for (let y = 0; y < 630; y++) {
+        const pos = ((i * 744 + 114 + y) * 1320 + 60) * 4;
+        assert.ok(
+          sheet.data
+            .subarray(pos, pos + 4800)
+            .equals(decoded.data.subarray(y * 4800, (y + 1) * 4800)),
+        );
+      }
+    }
+    assert.equal(
+      await page.locator("#preview img").getAttribute("src"),
+      original,
+    );
+    await page.locator('input[name="name"]').fill("Changed");
+    assert.equal(await page.locator("#comparisons button").count(), 0);
+  });
+});
