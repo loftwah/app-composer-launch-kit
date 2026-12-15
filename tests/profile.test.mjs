@@ -446,3 +446,60 @@ test("profile keeps dark and a working toggle when storage is denied", async () 
     assert.equal(await toggle.getAttribute("aria-pressed"), "false");
   });
 });
+
+test("choosing a comparison keeps its exact PNG, crop and keyboard position", async () => {
+  await withRenderer(async ({ page, origin }) => {
+    await page.goto(origin + "/profile.html?example=night-signal-artwork");
+    await page.waitForSelector("#download:enabled");
+    await page.click("#compare");
+    const choice = page.locator(".comparison").nth(2);
+    const hash = await choice.locator("img").evaluate(async (img) => {
+      const bytes = await (await fetch(img.src)).arrayBuffer();
+      return Array.from(
+        new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+      );
+    });
+    await choice.press("Enter");
+    await page.waitForSelector("#comparisons:empty", { state: "attached" });
+    assert.equal(await page.inputValue("#banner-fit"), "contain");
+    assert.equal(
+      await page.evaluate(() => document.activeElement.id),
+      "compare",
+    );
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.click("#download"),
+    ]);
+    assert.equal(
+      digest(await readFile(await download.path())),
+      Buffer.from(hash).toString("hex"),
+    );
+    assert.equal(
+      await page.locator("#preview img").evaluate((img) => img.naturalWidth),
+      1200,
+    );
+  });
+});
+
+test("cancelling an artwork read keeps the previous exports and ignores the late file", async () => {
+  await withRenderer(async ({ page, origin }) => {
+    await page.goto(origin + "/profile.html?example=river-typography");
+    await page.waitForSelector("#download:enabled");
+    const initial = await page.textContent("#technical");
+    await page.evaluate(() => {
+      const original = File.prototype.arrayBuffer;
+      File.prototype.arrayBuffer = async function () {
+        await new Promise((resolve) => (window.releaseRead = resolve));
+        return original.call(this);
+      };
+    });
+    await page.setInputFiles("#banner", "public/examples/field-landscape.png");
+    await page.waitForFunction(() => !!window.releaseRead);
+    await page.click("#cancel");
+    await page.evaluate(() => window.releaseRead());
+    assert.equal(await page.isEnabled("#download"), true);
+    assert.equal(await page.isEnabled("#export-profile"), true);
+    assert.equal(await page.textContent("#technical"), initial);
+    assert.match(await page.textContent("#banner-info"), /No banner/);
+  });
+});

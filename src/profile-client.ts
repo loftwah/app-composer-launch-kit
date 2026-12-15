@@ -17,6 +17,7 @@ let state = recipe(),
   recipeRead = 0,
   pendingExample: AbortController | undefined,
   renderPending = false,
+  canRestoreAfterPick = false,
   controller = new AbortController(),
   timer: ReturnType<typeof setTimeout>,
   current: Awaited<ReturnType<typeof renderProfile>> | undefined,
@@ -79,6 +80,7 @@ function setExportsReady(ready: boolean) {
     $<HTMLButtonElement>(id).disabled = !ready;
 }
 function invalidate() {
+  canRestoreAfterPick = false;
   retireExample();
   renderPending = true;
   for (const local of comparisonURLs) URL.revokeObjectURL(local);
@@ -215,8 +217,10 @@ for (const role of ["portrait", "banner"] as const) {
       file = el.files?.[0];
     el.value = "";
     if (!file) return;
-    const hadReadyCard = !$<HTMLButtonElement>("download").disabled;
+    const hadReadyCard =
+      canRestoreAfterPick || !$<HTMLButtonElement>("download").disabled;
     invalidate();
+    canRestoreAfterPick = hadReadyCard;
     const mine = revision;
     try {
       // Decode the actual file before this choice becomes the saved role, so a
@@ -228,6 +232,7 @@ for (const role of ["portrait", "banner"] as const) {
           throw Error(
             `This ${role} does not match the saved source. Remove it first to deliberately choose a replacement.`,
           );
+        canRestoreAfterPick = false;
         blobs[role] = file;
         state.assets[role] = {
           path: file.name,
@@ -245,6 +250,7 @@ for (const role of ["portrait", "banner"] as const) {
         error instanceof Error
           ? error.message
           : "That image could not be read. Choose a PNG, JPEG or WebP up to 10 MiB.";
+      canRestoreAfterPick = false;
       if (hadReadyCard) {
         renderPending = false;
         $("cancel").hidden = true;
@@ -302,9 +308,15 @@ $("cancel").onclick = () => {
     $("status").textContent = "Example cancelled.";
     return;
   }
+  const restore = canRestoreAfterPick;
   invalidate();
   renderPending = false;
   $("cancel").hidden = true;
+  if (restore) {
+    setExportsReady(true);
+    $("status").textContent = "Your previous card and exports are still ready.";
+    return;
+  }
   $("status").textContent =
     "Cancelled. Your words and selected artwork are retained. Change a control to render again.";
 };
@@ -462,7 +474,30 @@ $("compare").onclick = async () => {
       const label = document.createElement("span");
       label.textContent = `Choose ${PRESETS.find((p) => p.id === id)!.name}`;
       b.append(img, label);
-      b.onclick = () => selectPreset(id);
+      b.onclick = async () => {
+        if (signal.aborted || !b.isConnected) return;
+        try {
+          await img.decode();
+        } catch (error) {
+          if (b.isConnected) report(error);
+          return;
+        }
+        if (signal.aborted || !b.isConnected) return;
+        const focused = document.activeElement === b;
+        // Transfer the chosen URL before invalidating the other previews.
+        comparisonURLs.splice(comparisonURLs.indexOf(u), 1);
+        invalidate();
+        renderPending = false;
+        state = {
+          ...snapshot,
+          preset: result.recipe.preset,
+          colors: result.recipe.colors,
+        };
+        controls();
+        present(result, img, u);
+        $("cancel").hidden = true;
+        if (focused) button.focus();
+      };
       $("comparisons").append(b);
     }
   } catch (error) {
