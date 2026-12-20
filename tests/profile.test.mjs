@@ -537,6 +537,15 @@ test("crop comparisons preserve the editor, offer a standalone ZIP and apply tho
     assert.notEqual(digest(selected), digest(original));
     assert.equal(await page.inputValue("[name=fit]"), "cover");
     await page.click("#crop-apply");
+    assert.equal(
+      await page.evaluate(() => document.activeElement.id),
+      "preview-heading",
+    );
+    await page.waitForSelector("#export:enabled");
+    assert.equal(
+      await page.evaluate(() => document.activeElement.id),
+      "preview-heading",
+    );
     assert.equal(await page.inputValue("[name=fit]"), "contain");
     assert.equal(digest(await grab("#export")), digest(selected));
     assert.equal(externalRequestsBlocked(), 0);
@@ -956,6 +965,15 @@ test("drag a crop, cancel or keep it, and export exactly the previewed pixels", 
         nodes.map((node) => node.toDataURL().split(",")[1]),
       );
     await page.click("#frame-apply");
+    assert.equal(
+      await page.evaluate(() => document.activeElement.id),
+      "preview-heading",
+    );
+    await page.waitForSelector("#export:enabled");
+    assert.equal(
+      await page.evaluate(() => document.activeElement.id),
+      "preview-heading",
+    );
     assert(Number(await page.inputValue("[name=x]")) > 50);
     assert.equal(await page.inputValue("[name=y]"), "60");
     const [file] = await Promise.all([

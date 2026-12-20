@@ -665,6 +665,19 @@ function closeCrops() {
   applyCrop.disabled = downloadCrop.disabled = true;
 }
 
+// Both launchers are disabled during regeneration. Place focus on the stable
+// result heading immediately, never after an asynchronous task that could
+// interrupt someone who has already moved on.
+function applyFraming(candidate: Settings, images?: Asset[]) {
+  fill(candidate);
+  invalidate();
+  status.textContent = "Updating the files…";
+  const heading = $("preview-heading");
+  heading.focus({ preventScroll: true });
+  heading.scrollIntoView({ block: "center" });
+  void render(images);
+}
+
 async function compareCrops() {
   if (!source || !packageReady || comparison) return;
   const original = source,
@@ -754,10 +767,7 @@ async function compareCrops() {
           if (signal.aborted) return;
           closeCrops();
           if (candidate === initial) return;
-          fill(candidate);
-          invalidate();
-          status.textContent = "Updating the files…";
-          void render(images);
+          applyFraming(candidate, images);
         };
         downloadCrop.onclick = () => {
           if (signal.aborted) return;
@@ -1326,9 +1336,5 @@ if (!takeSelectedFile()) void sample("night-signal", "initial-sample");
 $("frame-source").onclick = () => {
   $("frame-source").focus({ preventScroll: true });
   if (!source || !packageReady) return;
-  stopFraming = frameIcon(source, settings, (candidate) => {
-    fill(candidate);
-    invalidate();
-    void render();
-  });
+  stopFraming = frameIcon(source, settings, applyFraming);
 };
