@@ -73,3 +73,9 @@ test("site tags and inspection use the actual exported artwork", () =>
       assert.equal(await page.inputValue("#site-html"), "");
     }
   }));
+
+test("a new treatment and newer copy attempts retire older clipboard results", () =>
+  withRenderer(async ({ page, origin }) => {
+    const { verifyCopy } = await import("./copy.browser.mjs");
+    await verifyCopy(page, origin);
+  }));

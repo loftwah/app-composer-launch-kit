@@ -51,7 +51,10 @@ function artworkStatus(role: Role, message: string, invalid = false) {
       : "Banner, cover or illustration";
   $(`remove-${role}`).hidden = !state.assets[role];
 }
+let instructionRevision = 0;
 function controls() {
+  instructionRevision++;
+  $("instruction-result").textContent = "";
   for (const [key, value] of Object.entries({
     ...state.text,
     ...state.colors,
@@ -917,14 +920,23 @@ if (back && allowed(back)) {
   a.hidden = false;
 }
 $("copy-instructions").onclick = async () => {
+  const attempt = ++instructionRevision;
+  const text = $("agent-instructions");
+  const status = $("instruction-result");
+  status.textContent = "";
   try {
-    await navigator.clipboard.writeText(
-      $("agent-instructions").textContent ?? "",
-    );
-    $("copy-instructions").textContent = "Instructions copied";
+    await navigator.clipboard.writeText(text.textContent ?? "");
+    if (attempt === instructionRevision)
+      status.textContent = "Instructions copied.";
   } catch {
-    $("copy-instructions").textContent =
-      "Select and copy the instructions below";
+    if (attempt !== instructionRevision) return;
+    text.focus();
+    const selection = window.getSelection();
+    selection?.selectAllChildren(text);
+    status.textContent =
+      selection && selection.toString() === text.textContent
+        ? "Copy the selected instructions."
+        : "Select the instructions below and copy them.";
   }
 };
 // Same shared preference and toggle semantics as the editor and Help: dark is

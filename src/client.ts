@@ -89,7 +89,9 @@ function revoke() {
 const siteUrl = $<HTMLInputElement>("site-url"),
   markup = $<HTMLTextAreaElement>("site-html"),
   checkLink = $<HTMLAnchorElement>("site-check");
+let siteCopyRevision = 0;
 function refreshSite(ready: boolean) {
+  siteCopyRevision++;
   $("site-output").hidden = true;
   $("site-result").textContent = "";
   markup.value = "";
@@ -126,11 +128,14 @@ $("site-save").onclick = () => {
 $("site-copy").onclick = async () => {
   const html = markup.value;
   if (!html) return;
+  const attempt = ++siteCopyRevision;
+  $("site-result").textContent = "";
   try {
     await navigator.clipboard.writeText(html);
-    if (html === markup.value) $("site-result").textContent = "HTML copied.";
+    if (attempt === siteCopyRevision && html === markup.value)
+      $("site-result").textContent = "HTML copied.";
   } catch {
-    if (html !== markup.value) return;
+    if (attempt !== siteCopyRevision || html !== markup.value) return;
     markup.select();
     $("site-result").textContent = "Copy the selected tags from the box.";
   }
