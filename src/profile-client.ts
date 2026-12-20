@@ -14,7 +14,7 @@ import {
 } from "./profile.js";
 import { decodeSource } from "./processing.js";
 import { zip } from "./archive.js";
-import { THEME_KEY, savedTheme, type Theme } from "./theme.js";
+import { bindAppearance } from "./theme.js";
 const $ = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const form = $<HTMLFormElement>("profile-controls");
@@ -866,7 +866,12 @@ async function loadExample(id: string) {
     present(rendered, img, replacement);
     candidateURL = undefined;
     $("cancel").hidden = true;
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({
+      top: 0,
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
   } catch (error) {
     if (!signal.aborted) report(error);
   } finally {
@@ -939,22 +944,7 @@ $("copy-instructions").onclick = async () => {
         : "Select the instructions below and copy them.";
   }
 };
-// Same shared preference and toggle semantics as the editor and Help: dark is
-// the design default, an explicit saved light choice is honoured, and a denied
-// storage read or write still leaves a complete, readable page.
-function theme(value: Theme) {
-  document.documentElement.dataset.theme = value;
-  $("theme").setAttribute("aria-pressed", String(value === "dark"));
-}
-theme(savedTheme());
-$("theme").addEventListener("click", () => {
-  const next: Theme =
-    document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  theme(next);
-  try {
-    localStorage.setItem(THEME_KEY, next);
-  } catch {}
-});
+bindAppearance();
 window.addEventListener("pagehide", () => {
   retireExample();
   clearRecovery();

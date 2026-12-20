@@ -21,7 +21,7 @@ import { reviewPackage, type Kit } from "./package.js";
 import { MAX_PACKAGE, zip } from "./archive.js";
 import { MAX_PALETTE_BYTES, parseStudioPalette } from "./palette.js";
 import { descriptionForSource } from "./alt.js";
-import { THEME_KEY, savedTheme } from "./theme.js";
+import { bindAppearance } from "./theme.js";
 const $ = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 let stopFraming: (() => void) | undefined;
@@ -783,8 +783,14 @@ async function compareCrops() {
           : "Could not prepare the remaining crops.";
   }
 }
-$("compare-source").onclick = $("compare-crops").onclick = () =>
-  void compareCrops();
+for (const id of ["compare-source", "compare-crops"]) {
+  $(id).onclick = () => {
+    // Touch activation in WebKit need not focus a button. Give the native
+    // dialog a real return target for both entry points.
+    $(id).focus({ preventScroll: true });
+    void compareCrops();
+  };
+}
 $("crop-close").onclick = closeCrops;
 cropDialog.oncancel = closeCrops;
 
@@ -1168,41 +1174,12 @@ $("surround").addEventListener("change", () =>
     $<HTMLInputElement>("surround").checked,
   ),
 );
-function theme(value: string) {
-  document.documentElement.dataset.theme = value;
-  $("theme").setAttribute("aria-pressed", String(value === "dark"));
-}
-theme(savedTheme());
-
-const materialKey = "launch-kit:control-material";
-const materialButton = $("solid-controls");
-function setSolidControls(solid: boolean) {
-  document.documentElement.dataset.material = solid ? "solid" : "system";
-  materialButton.setAttribute("aria-pressed", String(solid));
-}
-try {
-  setSolidControls(localStorage.getItem(materialKey) === "solid");
-} catch {
-  setSolidControls(false);
-}
-materialButton.hidden = false;
-materialButton.addEventListener("click", () => {
-  const solid = materialButton.getAttribute("aria-pressed") !== "true";
-  setSolidControls(solid);
-  try {
-    localStorage.setItem(materialKey, solid ? "solid" : "system");
-  } catch {
-    // The control still works on this page when browser storage is unavailable.
-  }
-});
-$("theme").addEventListener("click", () => {
-  const next =
-    document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  theme(next);
-  try {
-    localStorage.setItem(THEME_KEY, next);
-  } catch {}
-});
+bindAppearance();
+document
+  .querySelector(
+    `.task-nav a[href="${operation === "icons" ? "/?operation=icons" : "/"}"]`,
+  )
+  ?.setAttribute("aria-current", "page");
 window.addEventListener("pagehide", () => {
   savedDialog.close();
   closeCrops();
@@ -1347,6 +1324,7 @@ window.addEventListener("hashchange", revealStudioPalette);
 if (!takeSelectedFile()) void sample("night-signal", "initial-sample");
 
 $("frame-source").onclick = () => {
+  $("frame-source").focus({ preventScroll: true });
   if (!source || !packageReady) return;
   stopFraming = frameIcon(source, settings, (candidate) => {
     fill(candidate);

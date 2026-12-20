@@ -987,3 +987,36 @@ test("drag a crop, cancel or keep it, and export exactly the previewed pixels", 
     assert.equal(externalRequestsBlocked(), 0);
   });
 });
+
+test("Solid follows the editor to the card, Help and back without moving the work", async () => {
+  await withRenderer(async ({ page, origin }) => {
+    await page.goto(origin + "/");
+    await page.waitForSelector("#export:enabled");
+    const top = () => page.locator("#drop").evaluate((el) => el.offsetTop);
+    const before = await top();
+    const solid = page.getByRole("button", { name: "Solid controls" });
+    await solid.click();
+    assert.equal(await top(), before);
+    assert.equal(
+      await page
+        .locator(".workbench-jumps")
+        .evaluate((el) => getComputedStyle(el).backdropFilter),
+      "none",
+    );
+    for (const path of ["/profile.html", "/help.html", "/?operation=icons"]) {
+      await page.goto(origin + path);
+      assert.equal(await solid.getAttribute("aria-pressed"), "true");
+      assert.equal(
+        await page.evaluate(() => document.documentElement.dataset.material),
+        "solid",
+      );
+    }
+    assert.equal(
+      await page.locator(".task-nav [aria-current]").innerText(),
+      "App icons",
+    );
+    await solid.click();
+    await page.goto(origin + "/");
+    assert.equal(await solid.getAttribute("aria-pressed"), "false");
+  });
+});

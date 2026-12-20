@@ -64,32 +64,44 @@
           height="32"
           alt=""
         />
-        <span>Launch Kit<small>Your identity. Ready to share.</small></span>
+        <span>Launch Kit<small>by App Composer</small></span>
       </a>
-      <nav aria-label="Task">
-        <a href="/profile.html" aria-current="page">Profile card</a
-        ><a href="/?operation=icons">App icons</a><a href="/">Full package</a
-        ><button
-          type="button"
-          class="secondary"
-          data-open-apps
-          aria-label="Open apps"
-          aria-haspopup="dialog"
-          title="Apps and shortcuts (Ctrl/Cmd+K)"
-        >
+      <nav class="app-tools" aria-label="App controls">
+        <button type="button" data-open-apps aria-haspopup="dialog">
           Apps <kbd>⌘ K</kbd></button
         ><button
-          class="secondary"
           id="theme"
+          class="secondary"
           aria-label="Dark theme"
           aria-pressed="true"
           title="Change theme"
         >
-          Theme
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+            />
+          </svg>
         </button>
       </nav>
     </header>
     <main id="editor">
+      <nav class="task-nav" aria-label="Choose what to make">
+        <a href="/profile.html" aria-current="page">Profile card</a>
+        <a href="/?operation=icons">App icons</a><a href="/">Full package</a>
+        <button
+          id="solid-controls"
+          class="secondary"
+          type="button"
+          aria-label="Solid controls"
+          aria-pressed="false"
+          hidden
+        >
+          <span class="material-check" aria-hidden="true"></span>Solid
+        </button>
+      </nav>
       <section class="intro">
         <div>
           <h1>A profile worth opening.</h1>
