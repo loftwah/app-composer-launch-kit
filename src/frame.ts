@@ -30,7 +30,7 @@ export function frameIcon(
   const draft: Settings = {
     ...initial,
     fit: "cover",
-    zoom: Math.max(125, initial.zoom),
+    zoom: initial.fit === "cover" ? initial.zoom : Math.max(125, initial.zoom),
   };
   zoom.value = String(draft.zoom);
   space.value = String(draft.spacing);
@@ -42,7 +42,58 @@ export function frameIcon(
     for (const canvas of [art, ...proofs])
       canvas.getContext("2d")!.clearRect(0, 0, canvas.width, canvas.height);
   }
+  const undo = dialog.querySelector<HTMLButtonElement>("#frame-undo")!;
+  const redo = dialog.querySelector<HTMLButtonElement>("#frame-redo")!;
+  const crop = () => ({
+    x: draft.x,
+    y: draft.y,
+    zoom: draft.zoom,
+    spacing: draft.spacing,
+  });
+  const steps = [crop()];
+  let index = 0;
+  function record() {
+    const last = steps[index]!;
+    if (
+      last.x === draft.x &&
+      last.y === draft.y &&
+      last.zoom === draft.zoom &&
+      last.spacing === draft.spacing
+    )
+      return;
+    steps.splice(index + 1, steps.length, crop());
+    if (steps.length > 31) steps.shift();
+    index = steps.length - 1;
+    undo.disabled = false;
+    redo.disabled = true;
+  }
+  function restore(offset: number) {
+    if (drag || !steps[index + offset]) return;
+    index += offset;
+    Object.assign(draft, steps[index]);
+    zoom.value = String(draft.zoom);
+    space.value = String(draft.spacing);
+    draw();
+  }
+  undo.addEventListener("click", () => restore(-1), options);
+  redo.addEventListener("click", () => restore(1), options);
+  dialog.addEventListener(
+    "keydown",
+    (event) => {
+      if (
+        !(event.ctrlKey || event.metaKey) ||
+        event.altKey ||
+        event.key.toLowerCase() !== "z"
+      )
+        return;
+      event.preventDefault();
+      restore(event.shiftKey ? 1 : -1);
+    },
+    options,
+  );
   function draw() {
+    undo.disabled = index === 0;
+    redo.disabled = index === steps.length - 1;
     paintIcon(art, source, draft, false);
     proofs.forEach((canvas, i) => paintIcon(canvas, source, draft, i === 3));
     dialog.querySelector("output#frame-percent")!.textContent =
@@ -57,6 +108,8 @@ export function frameIcon(
   }
   zoom.addEventListener("input", update, options);
   space.addEventListener("input", update, options);
+  zoom.addEventListener("change", record, options);
+  space.addEventListener("change", record, options);
   let drag:
     | { pointer: number; startX: number; startY: number; x: number; y: number }
     | undefined;
@@ -76,9 +129,22 @@ export function frameIcon(
     options,
   );
   art.addEventListener(
-    "lostpointercapture",
-    () => {
+    "pointercancel",
+    (event) => {
+      if (drag?.pointer !== event.pointerId) return;
+      draft.x = drag.x;
+      draft.y = drag.y;
       drag = undefined;
+      draw();
+    },
+    options,
+  );
+  art.addEventListener(
+    "lostpointercapture",
+    (event) => {
+      if (drag?.pointer !== event.pointerId) return;
+      drag = undefined;
+      record();
     },
     options,
   );
@@ -117,6 +183,7 @@ export function frameIcon(
       const change = key === "ArrowLeft" || key === "ArrowUp" ? step : -step;
       const axis = key === "ArrowLeft" || key === "ArrowRight" ? "x" : "y";
       draft[axis] = Math.max(0, Math.min(100, draft[axis] + change));
+      record();
       draw();
     },
     options,
@@ -125,6 +192,7 @@ export function frameIcon(
     "click",
     () => {
       draft.x = draft.y = 50;
+      record();
       draw();
     },
     options,

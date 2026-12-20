@@ -932,10 +932,24 @@ test("drag a crop, cancel or keep it, and export exactly the previewed pixels", 
     await page.click("#frame-source");
     const box = await canvas.boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    const cropPixels = () => canvas.evaluate((el) => el.toDataURL());
+    const original = await cropPixels();
     await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 4, box.y + box.height / 2);
+    await page.mouse.move(box.x + box.width / 4, box.y + box.height / 2, {
+      steps: 8,
+    });
     await page.mouse.up();
+    const dragged = await cropPixels();
+    assert.notEqual(dragged, original);
+    await page.click("#frame-undo");
+    assert.equal(await cropPixels(), original);
+    await canvas.press("Control+Shift+z");
+    assert.equal(await cropPixels(), dragged);
+    await page.click("#frame-centre");
+    await canvas.press("Control+z");
+    assert.equal(await cropPixels(), dragged);
     await canvas.press("Shift+ArrowUp");
+    assert(await page.isDisabled("#frame-redo"));
     const proof = await page
       .locator("#frame canvas")
       .evaluateAll((nodes) =>
