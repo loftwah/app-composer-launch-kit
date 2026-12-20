@@ -1,0 +1,485 @@
+[
+  {
+    "id": "desktop-kit-dark",
+    "overflow": 0,
+    "nav": 58,
+    "theme": "dark",
+    "content": 3617,
+    "restore": "compare-crops",
+    "samples": [
+      {
+        "label": "nav",
+        "size": "14.4px",
+        "color": "rgb(245, 245, 245)",
+        "x": 47,
+        "y": 13,
+        "w": 72.8125,
+        "h": 44,
+        "filter": "none",
+        "min": 14.09
+      },
+      {
+        "label": "import",
+        "size": "16px",
+        "color": "rgb(23, 24, 27)",
+        "x": 66,
+        "y": 617.921875,
+        "w": 315.1875,
+        "h": 47,
+        "filter": "none",
+        "min": 5.61
+      },
+      {
+        "label": "close",
+        "size": "16px",
+        "color": "rgb(245, 245, 245)",
+        "x": 1092.03125,
+        "y": 258.0625,
+        "w": 79.96875,
+        "h": 47,
+        "filter": "none",
+        "min": 14.75
+      }
+    ],
+    "perf": {
+      "median": 16.699999928474426,
+      "p95": 16.800000071525574,
+      "long": 0
+    },
+    "errors": []
+  },
+  {
+    "id": "desktop-kit-light",
+    "overflow": 0,
+    "nav": 58,
+    "theme": "light",
+    "content": 3617,
+    "samples": [
+      {
+        "label": "nav",
+        "size": "14.4px",
+        "color": "rgb(33, 33, 33)",
+        "x": 47,
+        "y": 13,
+        "w": 72.8125,
+        "h": 44,
+        "filter": "none",
+        "min": 15.48
+      },
+      {
+        "label": "import",
+        "size": "16px",
+        "color": "rgb(23, 24, 27)",
+        "x": 66,
+        "y": 617.921875,
+        "w": 315.1875,
+        "h": 47,
+        "filter": "none",
+        "min": 5.61
+      }
+    ],
+    "perf": null,
+    "errors": []
+  },
+  {
+    "id": "desktop-profile-dark",
+    "overflow": 0,
+    "theme": "dark",
+    "content": 3958,
+    "samples": [
+      {
+        "label": "download",
+        "size": "16px",
+        "color": "rgb(23, 24, 27)",
+        "x": 47,
+        "y": 887.46875,
+        "w": 186.875,
+        "h": 47,
+        "filter": "none",
+        "min": 5.61
+      }
+    ],
+    "perf": null,
+    "errors": []
+  },
+  {
+    "id": "desktop-profile-light",
+    "overflow": 0,
+    "theme": "light",
+    "content": 3958,
+    "samples": [
+      {
+        "label": "download",
+        "size": "16px",
+        "color": "rgb(23, 24, 27)",
+        "x": 47,
+        "y": 887.46875,
+        "w": 186.875,
+        "h": 47,
+        "filter": "none",
+        "min": 5.61
+      }
+    ],
+    "perf": null,
+    "errors": []
+  },
+  {
+    "id": "desktop-icons-dark",
+    "overflow": 0,
+    "nav": 58,
+    "theme": "dark",
+    "content": 2764,
+    "samples": [],
+    "perf": null,
+    "errors": []
+  },
+  {
+    "id": "desktop-icons-light",
+    "overflow": 0,
+    "nav": 58,
+    "theme": "light",
+    "content": 2764,
+    "samples": [],
+    "perf": null,
+    "errors": []
+  },
+  {
+    "id": "desktop-help-dark",
+    "overflow": 0,
+    "theme": "dark",
+    "content": 3036,
+    "samples": [],
+    "perf": null,
+    "errors": []
+  },
+  {
+    "id": "desktop-render-dark",
+    "overflow": 0,
+    "content": 960,
+    "samples": [],
+    "perf": null,
+    "errors": []
+  },
+  {
+    "id": "phone-kit-dark",
+    "overflow": 0,
+    "nav": 58,
+    "theme": "dark",
+    "content": 5641,
+    "restore": "compare-crops",
+    "samples": [
+      {
+        "label": "nav",
+        "size": "13px",
+        "color": "rgb(245, 245, 245)",
+        "x": 27,
+        "y": 13,
+        "w": 61.84375,
+        "h": 44,
+        "filter": "none",
+        "min": 13.74
+      },
+      {
+        "label": "import",
+        "size": "16px",
+        "color": "rgb(23, 24, 27)",
+        "x": 36,
+        "y": 294.921875,
+        "w": 318,
+        "h": 47,
+        "filter": "none",
+        "min": 5.61
+      },
+      {
+        "label": "close",
+        "size": "16px",
+        "color": "rgb(245, 245, 245)",
+        "x": 276.03125,
+        "y": 163.4375,
+        "w": 79.96875,
+        "h": 47,
+        "filter": "none",
+        "min": 14.75
+      }
+    ],
+    "perf": {
+      "median": 16,
+      "p95": 19,
+      "long": 0
+    },
+    "errors": []
+  },
+  {
+    "id": "phone-kit-light",
+    "overflow": 0,
+    "nav": 58,
+    "theme": "light",
+    "content": 5641,
+    "samples": [
+      {
+        "label": "nav",
+        "size": "13px",
+        "color": "rgb(33, 33, 33)",
+        "x": 27,
+        "y": 13,
+        "w": 61.84375,
+        "h": 44,
+        "filter": "none",
+        "min": 15.48
+      },
+      {
+        "label": "import",
+        "size": "16px",
+        "color": "rgb(23, 24, 27)",
+        "x": 36,
+        "y": 294.921875,
+        "w": 318,
+        "h": 47,
+        "filter": "none",
+        "min": 5.61
+      }
+    ],
+    "perf": null,
+    "errors": []
+  },
+  {
+    "id": "phone-profile-dark",
+    "overflow": 0,
+    "theme": "dark",
+    "content": 5378,
+    "samples": [
+      {
+        "label": "download",
+        "size": "12px",
+        "color": "rgb(23, 24, 27)",
+        "x": 27,
+        "y": 679.125,
+        "w": 98.984375,
+        "h": 58,
+        "filter": "none",
+        "min": 5.61
+      }
+    ],
+    "perf": null,
+    "errors": []
+  },
+  {
+    "id": "phone-profile-light",
+    "overflow": 0,
+    "theme": "light",
+    "content": 5378,
+    "samples": [
+      {
+        "label": "download",
+        "size": "12px",
+        "color": "rgb(23, 24, 27)",
+        "x": 27,
+        "y": 679.125,
+        "w": 98.984375,
+        "h": 58,
+        "filter": "none",
+        "min": 5.61
+      }
+    ],
+    "perf": null,
+    "errors": []
+  },
+  {
+    "id": "phone-icons-dark",
+    "overflow": 0,
+    "nav": 58,
+    "theme": "dark",
+    "content": 4411,
+    "samples": [],
+    "perf": null,
+    "errors": []
+  },
+  {
+    "id": "phone-icons-light",
+    "overflow": 0,
+    "nav": 58,
+    "theme": "light",
+    "content": 4411,
+    "samples": [],
+    "perf": null,
+    "errors": []
+  },
+  {
+    "id": "phone-help-dark",
+    "overflow": 0,
+    "theme": "dark",
+    "content": 4440,
+    "samples": [],
+    "perf": null,
+    "errors": []
+  },
+  {
+    "id": "phone-render-dark",
+    "overflow": 0,
+    "content": 844,
+    "samples": [],
+    "perf": null,
+    "errors": []
+  },
+  {
+    "id": "small-kit-dark",
+    "overflow": 0,
+    "nav": 106,
+    "theme": "dark",
+    "content": 6078,
+    "restore": "compare-crops",
+    "samples": [
+      {
+        "label": "nav",
+        "size": "13px",
+        "color": "rgb(245, 245, 245)",
+        "x": 27,
+        "y": -217.796875,
+        "w": 61.84375,
+        "h": 44,
+        "filter": "none",
+        "min": 14.09
+      },
+      {
+        "label": "import",
+        "size": "16px",
+        "color": "rgb(23, 24, 27)",
+        "x": 36,
+        "y": 656.640625,
+        "w": 248,
+        "h": 47,
+        "filter": "none",
+        "min": 5.61
+      },
+      {
+        "label": "close",
+        "size": "16px",
+        "color": "rgb(245, 245, 245)",
+        "x": 206.03125,
+        "y": 80.46875,
+        "w": 79.96875,
+        "h": 47,
+        "filter": "none",
+        "min": 14.75
+      }
+    ],
+    "perf": {
+      "median": 16.700000047683716,
+      "p95": 17.700000047683716,
+      "long": 0
+    },
+    "errors": []
+  },
+  {
+    "id": "small-kit-light",
+    "overflow": 0,
+    "nav": 106,
+    "theme": "light",
+    "content": 6078,
+    "samples": [
+      {
+        "label": "nav",
+        "size": "13px",
+        "color": "rgb(33, 33, 33)",
+        "x": 27,
+        "y": -217.796875,
+        "w": 61.84375,
+        "h": 44,
+        "filter": "none",
+        "min": 15.48
+      },
+      {
+        "label": "import",
+        "size": "16px",
+        "color": "rgb(23, 24, 27)",
+        "x": 36,
+        "y": 656.640625,
+        "w": 248,
+        "h": 47,
+        "filter": "none",
+        "min": 5.61
+      }
+    ],
+    "perf": null,
+    "errors": []
+  },
+  {
+    "id": "small-profile-dark",
+    "overflow": 0,
+    "theme": "dark",
+    "content": 5608,
+    "samples": [
+      {
+        "label": "download",
+        "size": "12px",
+        "color": "rgb(23, 24, 27)",
+        "x": 27,
+        "y": 709.421875,
+        "w": 84.65625,
+        "h": 58,
+        "filter": "none",
+        "min": 5.61
+      }
+    ],
+    "perf": null,
+    "errors": []
+  },
+  {
+    "id": "small-profile-light",
+    "overflow": 0,
+    "theme": "light",
+    "content": 5608,
+    "samples": [
+      {
+        "label": "download",
+        "size": "12px",
+        "color": "rgb(23, 24, 27)",
+        "x": 27,
+        "y": 709.421875,
+        "w": 84.65625,
+        "h": 58,
+        "filter": "none",
+        "min": 5.61
+      }
+    ],
+    "perf": null,
+    "errors": []
+  },
+  {
+    "id": "small-icons-dark",
+    "overflow": 0,
+    "nav": 106,
+    "theme": "dark",
+    "content": 4879,
+    "samples": [],
+    "perf": null,
+    "errors": []
+  },
+  {
+    "id": "small-icons-light",
+    "overflow": 0,
+    "nav": 106,
+    "theme": "light",
+    "content": 4879,
+    "samples": [],
+    "perf": null,
+    "errors": []
+  },
+  {
+    "id": "small-help-dark",
+    "overflow": 0,
+    "theme": "dark",
+    "content": 5039,
+    "samples": [],
+    "perf": null,
+    "errors": []
+  },
+  {
+    "id": "small-render-dark",
+    "overflow": 0,
+    "content": 720,
+    "samples": [],
+    "perf": null,
+    "errors": []
+  }
+]
