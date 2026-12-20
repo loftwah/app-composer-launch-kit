@@ -217,6 +217,14 @@
             <fieldset>
               <legend>Icon treatment</legend>
               <button
+                type="button"
+                id="frame-source"
+                aria-haspopup="dialog"
+                disabled
+              >
+                Frame by hand
+              </button>
+              <button
                 id="compare-source"
                 type="button"
                 aria-haspopup="dialog"
@@ -769,6 +777,53 @@ A purple analogue radio tuning in beside a curious moth.</textarea>
           Replace editor settings
         </button>
       </section>
+    </dialog>
+    <dialog id="frame" aria-labelledby="frame-title">
+      <header class="crop-heading">
+        <h2 id="frame-title">Frame by hand</h2>
+        <button id="frame-cancel" class="secondary" autofocus>Cancel</button>
+      </header>
+      <div class="frame-layout">
+        <div>
+          <canvas
+            id="frame-art"
+            width="512"
+            height="512"
+            tabindex="0"
+            aria-label="Move artwork with the arrow keys"
+            aria-describedby="frame-guide"
+          ></canvas>
+          <p id="frame-guide" class="small">
+            Drag the artwork or use the arrow keys. Hold Shift for larger steps.
+          </p>
+        </div>
+        <div class="frame-tools">
+          <div class="frame-proof">
+            <span
+              ><canvas width="16" height="16"></canvas
+              ><canvas width="16" height="16"></canvas>Tabs</span
+            >
+            <span><canvas width="192" height="192"></canvas>App</span>
+            <span><canvas width="192" height="192"></canvas>Adaptive</span>
+          </div>
+          <label
+            >Zoom <output id="frame-percent" for="frame-zoom"></output
+            ><input id="frame-zoom" type="range" min="100" max="300"
+          /></label>
+          <label
+            >Icon margin <output id="frame-margin" for="frame-space"></output
+            ><input id="frame-space" type="range" min="0" max="40"
+          /></label>
+          <p class="small">
+            The crop also changes your share card. Adaptive icons keep the whole
+            image.
+          </p>
+        </div>
+      </div>
+      <footer class="crop-actions">
+        <button id="frame-centre" class="secondary">Centre</button
+        ><button id="frame-apply">Use crop</button>
+      </footer>
     </dialog>
     <dialog id="crop-dialog" aria-labelledby="crop-heading">
       <div class="crop-heading">

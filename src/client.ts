@@ -1,3 +1,4 @@
+import { frameIcon } from "./frame.js";
 import { faviconHint } from "./favicon.js";
 import { siteMarkup, destination } from "./install.js";
 import {
@@ -23,6 +24,7 @@ import { descriptionForSource } from "./alt.js";
 import { THEME_KEY, savedTheme } from "./theme.js";
 const $ = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T;
+let stopFraming: (() => void) | undefined;
 const operation =
   new URLSearchParams(location.search).get("operation") === "icons"
     ? "icons"
@@ -143,6 +145,7 @@ function buttons(ready: boolean) {
     "continue",
     "compare-crops",
     "compare-source",
+    "frame-source",
   ])
     $<HTMLButtonElement>(id).disabled = !ready;
   for (const button of document.querySelectorAll<HTMLButtonElement>(
@@ -151,6 +154,7 @@ function buttons(ready: boolean) {
     button.disabled = !ready;
 }
 function invalidate() {
+  stopFraming?.();
   closeCrops();
   revision++;
   controller.abort();
@@ -1207,6 +1211,8 @@ window.addEventListener("pageshow", (event) => {
   if (event.persisted && sourceBlob) void choose(sourceBlob, "restore");
 });
 if (operation === "icons") {
+  document.querySelector(".frame-tools p")!.textContent =
+    "Adaptive icons keep the whole image.";
   document.querySelector("h1")!.textContent = "App icons, ready to use.";
   document.querySelector(".intro p")!.textContent =
     "Make browser-tab, home-screen and maskable app icons from local artwork. Inspect the actual encoded files.";
@@ -1334,3 +1340,12 @@ window.addEventListener("hashchange", revealStudioPalette);
 // Native file selection can finish while the module graph is loading.
 // Consume the retained file once, before starting any fictional example.
 if (!takeSelectedFile()) void sample("night-signal", "initial-sample");
+
+$("frame-source").onclick = () => {
+  if (!source || !packageReady) return;
+  stopFraming = frameIcon(source, settings, (candidate) => {
+    fill(candidate);
+    invalidate();
+    void render();
+  });
+};

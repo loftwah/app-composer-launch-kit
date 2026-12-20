@@ -273,29 +273,7 @@ export async function generate(
     progress(`Preparing ${output.purpose.toLowerCase()}…`);
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = output.size;
-    // Use software downsampling for small favicons on both export and reopen.
-    const ctx = canvas.getContext(
-      "2d",
-      output.size <= 48 ? { willReadFrequently: true } : undefined,
-    )!;
-    if (output.maskable || output.size === 180 || !s.transparent) {
-      ctx.fillStyle = s.background;
-      ctx.fillRect(0, 0, output.size, output.size);
-    }
-    // Contain the entire maskable artwork inside the central 80%-diameter safe circle.
-    const treatment = output.maskable
-      ? { ...s, fit: "contain" as const, zoom: 100 }
-      : s;
-    draw(
-      ctx,
-      source.bitmap,
-      0,
-      0,
-      output.size,
-      output.size,
-      treatment,
-      output.maskable ? s.maskSpacing : s.spacing,
-    );
+    paintIcon(canvas, source, s, output.maskable);
     try {
       assets.push(
         await encodeRaster(canvas, output.name, output.purpose, signal),
@@ -405,4 +383,34 @@ export function packageFiles(
     ),
   );
   return files;
+}
+
+export function paintIcon(
+  canvas: HTMLCanvasElement,
+  source: Source,
+  s: Settings,
+  maskable: boolean,
+) {
+  // Use software downsampling for small favicons on both export and reopen.
+  const ctx = canvas.getContext(
+    "2d",
+    canvas.width <= 48 ? { willReadFrequently: true } : undefined,
+  )!;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (maskable || canvas.width === 180 || !s.transparent) {
+    ctx.fillStyle = s.background;
+    ctx.fillRect(0, 0, canvas.width, canvas.width);
+  }
+  // Contain the entire maskable artwork inside the central 80%-diameter safe circle.
+  const treatment = maskable ? { ...s, fit: "contain" as const, zoom: 100 } : s;
+  draw(
+    ctx,
+    source.bitmap,
+    0,
+    0,
+    canvas.width,
+    canvas.width,
+    treatment,
+    maskable ? s.maskSpacing : s.spacing,
+  );
 }

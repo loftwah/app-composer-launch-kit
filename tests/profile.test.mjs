@@ -917,3 +917,59 @@ test("private project allowance does not change standard ZIP limits", async () =
     /29 MiB/,
   );
 });
+
+test("drag a crop, cancel or keep it, and export exactly the previewed pixels", async () => {
+  const { PNG } = await import("pngjs");
+  const { unzip } = await import("../dist/modules/archive.js");
+  await withRenderer(async ({ page, origin, externalRequestsBlocked }) => {
+    await page.goto(origin);
+    await page.setInputFiles("#source", "public/examples/field-landscape.png");
+    await page.click("#frame-source:enabled");
+    const canvas = page.locator("#frame-art");
+    await canvas.press("Shift+ArrowRight");
+    await page.keyboard.press("Escape");
+    assert.equal(await page.inputValue("[name=x]"), "50");
+    await page.click("#frame-source");
+    const box = await canvas.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 4, box.y + box.height / 2);
+    await page.mouse.up();
+    await canvas.press("Shift+ArrowUp");
+    const proof = await page
+      .locator("#frame canvas")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => node.toDataURL().split(",")[1]),
+      );
+    await page.click("#frame-apply");
+    assert(Number(await page.inputValue("[name=x]")) > 50);
+    assert.equal(await page.inputValue("[name=y]"), "60");
+    const [file] = await Promise.all([
+      page.waitForEvent("download"),
+      page.click("#export:enabled"),
+    ]);
+    const bytes = await readFile(await file.path());
+    const pack = unzip(bytes);
+    for (const [i, name] of [
+      "icon-512.png",
+      "favicon-16.png",
+      "favicon-16.png",
+      "icon-192.png",
+      "maskable-192.png",
+    ].entries()) {
+      const png = PNG.sync.read(Buffer.from(pack.get(name)));
+      assert.deepEqual(
+        digest(png.data),
+        digest(PNG.sync.read(Buffer.from(proof[i], "base64")).data),
+        name,
+      );
+    }
+    await page.setInputFiles("#config", {
+      name: "launch-kit.zip",
+      mimeType: "application/zip",
+      buffer: bytes,
+    });
+    await page.locator("#saved-kit").waitFor();
+    assert.equal(externalRequestsBlocked(), 0);
+  });
+});
