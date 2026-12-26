@@ -5,12 +5,36 @@ const decoder = new TextDecoder("utf-8", { fatal: true });
 export const MAX_PACKAGE = 8 * 1024 * 1024;
 // Only a private project wraps an ordinary 8 MiB card and two 10 MiB originals.
 export const MAX_PROJECT = 29 * 1024 * 1024;
+
+// ZIP CRC-32, slicing by four. Each successive table advances the
+// contribution of a byte through one more trailing zero byte.
+const [t0, t1, t2, t3] = Array.from({ length: 4 }, () => new Uint32Array(256));
+for (let i = 0; i < 256; i++) {
+  let crc = i;
+  for (let b = 0; b < 8; b++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+  t0[i] = crc;
+}
+for (let i = 0; i < 256; i++) {
+  let crc = t0[i];
+  for (const table of [t1, t2, t3]) {
+    crc = (crc >>> 8) ^ t0[crc & 255];
+    table[i] = crc;
+  }
+}
+
 export function crc32(bytes: Uint8Array): number {
   let crc = 0xffffffff;
-  for (const byte of bytes) {
-    crc ^= byte;
-    for (let b = 0; b < 8; b++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let i = 0;
+  for (; i + 4 <= bytes.length; i += 4) {
+    crc ^= view.getUint32(i, true);
+    crc =
+      t3[crc & 255] ^
+      t2[(crc >>> 8) & 255] ^
+      t1[(crc >>> 16) & 255] ^
+      t0[crc >>> 24];
   }
+  for (; i < bytes.length; i++) crc = (crc >>> 8) ^ t0[(crc ^ bytes[i]) & 255];
   return (crc ^ 0xffffffff) >>> 0;
 }
 export function zip(

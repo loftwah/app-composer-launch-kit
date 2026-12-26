@@ -1,3 +1,4 @@
+import { crc32 as referenceCRC } from "node:zlib";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -61,6 +62,18 @@ test("ordinary and maskable entries remain independent and relative", () => {
   assert.equal(m.scope, "./");
   assert.ok(contrast("#fc5b05", "#17181b") > 4.5);
   assert.ok(contrast("#c74400", "#faf9f7") > 4.5);
+});
+test("ZIP checksums match zlib for unaligned views and partial words", () => {
+  const data = Uint8Array.from(
+    { length: 65544 },
+    (_, i) => (i * 73 + (i >>> 7)) & 255,
+  );
+  for (let start = 0; start < 8; start++) {
+    for (const length of [0, 1, 2, 3, 4, 5, 6, 7, 8, 255, 256, 65537]) {
+      const view = data.subarray(start, start + length);
+      assert.equal(crc32(view), referenceCRC(view));
+    }
+  }
 });
 test("ZIP round-trip is deterministic, bounded and independently recognisable", () => {
   const f = new Map([
