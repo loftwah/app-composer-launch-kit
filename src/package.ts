@@ -159,7 +159,8 @@ export async function validatePNG(
     if (end > bytes.length) throw Error("Truncated PNG chunk.");
     const kind = decoder.decode(bytes.slice(p + 4, p + 8));
     if (
-      crc32(bytes.slice(p + 4, p + 8 + length)) !== v.getUint32(p + 8 + length)
+      crc32(bytes.subarray(p + 4, p + 8 + length)) !==
+      v.getUint32(p + 8 + length)
     )
       throw Error("PNG chunk checksum failed.");
     if (p === 8) {
@@ -218,10 +219,13 @@ export async function validatePNG(
   if (!ended || !idat.length) throw Error("PNG output is incomplete.");
   const stride = h.width * channels + 1,
     expected = stride * h.height;
-  let total = 0;
-  let row = new Uint8Array(stride),
-    previous = new Uint8Array(stride),
-    at = 0;
+  // RGB and greyscale have no alpha channel. When opacity is optional,
+  // every pixel value is valid regardless of the filter that encoded it.
+  const checkAlpha = opaque && (channels === 2 || channels === 4);
+  let total = 0,
+    next = 0,
+    rowStart = 0,
+    filter = 0;
   const reader = new Blob(idat)
     .stream()
     .pipeThrough(new DecompressionStream("deflate"))
@@ -230,38 +234,36 @@ export async function validatePNG(
     while (true) {
       const { value, done } = await reader.read();
       if (done) break;
-      for (const byte of value) {
-        row[at++] = byte;
-        if (at !== stride) continue;
-        const filter = row[0];
-        if (filter > 4) throw Error("Invalid PNG scanline filter.");
-        for (let i = 1; i < stride; i++) {
-          const left = i > channels ? row[i - channels] : 0,
-            up = previous[i],
-            corner = i > channels ? previous[i - channels] : 0;
+      while (next < total + value.length) {
+        const byte = value[next - total];
+        if (next === rowStart) {
+          filter = byte;
+          if (filter > 4) throw Error("Invalid PNG scanline filter.");
+          if (!checkAlpha) {
+            rowStart += stride;
+            next = rowStart;
+            continue;
+          }
+        } else {
+          // Every earlier alpha decoded to 255 or we already rejected it.
+          // Missing neighbours are zero. Paeth therefore picks 255 when
+          // either neighbour exists and zero at the top-left pixel.
+          const left = next > rowStart + channels ? 255 : 0;
+          const up = rowStart > 0 ? 255 : 0;
           let predict = 0;
           if (filter === 1) predict = left;
           if (filter === 2) predict = up;
           if (filter === 3) predict = Math.floor((left + up) / 2);
-          if (filter === 4) {
-            const p = left + up - corner,
-              pa = Math.abs(p - left),
-              pb = Math.abs(p - up),
-              pc = Math.abs(p - corner);
-            predict = pa <= pb && pa <= pc ? left : pb <= pc ? up : corner;
-          }
-          row[i] = (row[i] + predict) & 255;
+          if (filter === 4) predict = left || up;
+          if (byte !== 255 - predict)
+            throw Error(
+              "Touch, maskable and social outputs require an opaque background.",
+            );
         }
-        if (opaque && [4, 6].includes(bytes[25]))
-          for (let i = channels; i < stride; i += channels)
-            if (row[i] !== 255)
-              throw Error(
-                "Touch, maskable and social outputs require an opaque background.",
-              );
-        const old = previous;
-        previous = row;
-        row = old;
-        at = 0;
+        if (next === rowStart + stride - 1) {
+          rowStart += stride;
+          next = rowStart;
+        } else next += channels;
       }
       total += value.length;
       if (total > expected)
