@@ -1038,3 +1038,22 @@ test("Solid follows the editor to the card, Help and back without moving the wor
     assert.equal(await solid.getAttribute("aria-pressed"), "false");
   });
 });
+
+test("comparison, chosen card and direct preset keep the same banner crop and PNG", async () => {
+  await withRenderer(async ({ page, origin }) => {
+    await page.goto(origin + "/profile.html?example=field-notes-editorial");
+    await page.waitForSelector("#download:enabled");
+    assert.equal(await page.inputValue("#banner-fit"), "cover");
+    await page.click("#compare");
+    const artwork = page
+      .locator(".comparison")
+      .nth(PRESETS.findIndex((p) => p.id === "artwork"));
+    await artwork.click();
+    assert.equal(await page.inputValue("#banner-fit"), "contain");
+    const selected = JSON.parse(await page.textContent("#technical"));
+    await page.click('[data-preset="artwork"]');
+    await page.waitForSelector("#download:enabled");
+    const direct = JSON.parse(await page.textContent("#technical"));
+    assert.equal(direct.rendered.sha256, selected.rendered.sha256);
+  });
+});

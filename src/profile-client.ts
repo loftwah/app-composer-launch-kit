@@ -455,14 +455,22 @@ for (const preset of PRESETS) {
   button.onclick = () => selectPreset(preset.id);
   $("preset-list").append(button);
 }
+function withPreset(snapshot: ReturnType<typeof recipe>, id: PresetId) {
+  const defaults = recipe(id);
+  const next = structuredClone(snapshot);
+  next.preset = defaults.preset;
+  next.colors = defaults.colors;
+  // Preserve the full image across treatments. Entering the artwork
+  // treatment shows the whole piece, but reselecting it keeps manual crops.
+  if (snapshot.preset.id !== id && defaults.crops.banner.fit === "contain")
+    next.crops.banner.fit = "contain";
+  return next;
+}
 function selectPreset(id: PresetId) {
   try {
     read();
   } catch {}
-  const p = recipe(id);
-  state.preset = p.preset;
-  state.colors = p.colors;
-  state.crops.banner.fit = p.crops.banner.fit;
+  state = withPreset(state, id);
   controls();
   queue();
 }
@@ -662,14 +670,9 @@ $("compare").onclick = async () => {
     }[] = [];
     for (const { id } of PRESETS) {
       signal.throwIfAborted();
-      const p = recipe(id);
       values.push({
         id,
-        result: await renderProfile(
-          { ...snapshot, preset: p.preset, colors: p.colors },
-          blobs,
-          signal,
-        ),
+        result: await renderProfile(withPreset(snapshot, id), blobs, signal),
       });
     }
     if (mine !== revision || signal.aborted) return;
@@ -755,11 +758,7 @@ $("compare").onclick = async () => {
         comparisonURLs.splice(comparisonURLs.indexOf(u), 1);
         invalidate();
         renderPending = false;
-        state = {
-          ...snapshot,
-          preset: result.recipe.preset,
-          colors: result.recipe.colors,
-        };
+        state = structuredClone(result.recipe);
         controls();
         present(result, img, u);
         $("cancel").hidden = true;
