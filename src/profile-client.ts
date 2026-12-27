@@ -807,6 +807,8 @@ const EXAMPLES = new Set([
   "night-signal-music",
   "field-notes-editorial",
   "night-signal-artwork",
+  "tide-pool-limpet",
+  "tide-pool-satin",
 ]);
 async function loadExample(id: string) {
   if (!EXAMPLES.has(id)) return;
