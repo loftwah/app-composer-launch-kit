@@ -9,7 +9,10 @@
   },
   "scripts": {
     "dev": "node scripts/build.mjs && cf dev --port 4393",
-    "check": "tsc --noEmit && prettier --check src scripts tests public/*.html public/*.css && pnpm test",
+    "check:types": "tsc --noEmit",
+    "lint": "pnpm check:types",
+    "format:check": "prettier --check src scripts tests public/*.html public/*.css",
+    "check": "pnpm check:types && pnpm format:check && pnpm test",
     "format": "prettier --write src scripts tests public/*.html public/*.css",
     "test": "pnpm build && node --test tests/*.test.mjs",
     "build": "node scripts/build.mjs && cf build --mode production",
