@@ -205,13 +205,43 @@ function read(): Settings {
 const cropScales = Array.from(
   form.querySelectorAll<HTMLInputElement>('input[type="range"]'),
   (input) => {
-    const tick = document.createElement("span");
-    tick.className = "crop-reading";
-    tick.setAttribute("aria-hidden", "true");
-    input.parentElement?.prepend(tick);
+    const label = input.parentElement!;
+    const control = document.createElement("div");
+    control.className = "crop-scale";
+    const exact = document.createElement("input");
+    exact.type = "number";
+    exact.inputMode = "numeric";
+    exact.min = input.min;
+    exact.max = input.max;
+    exact.setAttribute("aria-label", label.textContent?.trim() + " in percent");
+    const readout = document.createElement("span");
+    readout.className = "crop-reading";
+    readout.append(exact, "%");
+    label.before(control);
+    control.append(label, readout);
+    function commit() {
+      if (!exact.value || !exact.validity.valid) {
+        exact.value = input.value;
+        return;
+      }
+      if (input.value === exact.value) return;
+      input.value = exact.value;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    exact.addEventListener("input", (event) => event.stopPropagation());
+    exact.addEventListener("focus", () => exact.select());
+    exact.addEventListener("change", commit);
+    exact.addEventListener("blur", commit);
+    exact.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        commit();
+      }
+      if (event.key === "Escape") exact.value = input.value;
+    });
     return () => {
-      tick.textContent = input.value + "%";
-      input.setAttribute("aria-valuetext", tick.textContent);
+      exact.value = input.value;
+      input.setAttribute("aria-valuetext", input.value + "%");
     };
   },
 );

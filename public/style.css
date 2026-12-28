@@ -291,13 +291,35 @@ select {
 textarea {
   resize: vertical;
 }
+.crop-scale {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.crop-scale label {
+  margin: 0;
+  min-width: 0;
+}
+.crop-scale input[type="range"] {
+  margin: 0;
+}
 .crop-reading {
-  float: right;
-  margin-inline-start: 4px;
-  font:
-    700 13px/1.4 ui-monospace,
-    monospace;
-  color: var(--ink);
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+#controls .crop-reading input {
+  width: 4.4em;
+  margin: 0;
+  padding: 4px;
+  text-align: center;
+  font: inherit;
+}
+.paired:has(.crop-scale) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
 }
 input[type="range"] {
   clear: both;
