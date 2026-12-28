@@ -201,6 +201,24 @@ function read(): Settings {
     transparent: data.has("transparent"),
   });
 }
+// The label reports the exact setting even while image generation is pending.
+const cropScales = Array.from(
+  form.querySelectorAll<HTMLInputElement>('input[type="range"]'),
+  (input) => {
+    const tick = document.createElement("span");
+    tick.className = "crop-reading";
+    tick.setAttribute("aria-hidden", "true");
+    input.parentElement?.prepend(tick);
+    return () => {
+      tick.textContent = input.value + "%";
+      input.setAttribute("aria-valuetext", tick.textContent);
+    };
+  },
+);
+function refreshScales() {
+  for (const update of cropScales) update();
+}
+refreshScales();
 function fill(s: Settings) {
   for (const [key, value] of Object.entries(s)) {
     const field = form.elements.namedItem(key);
@@ -213,6 +231,7 @@ function fill(s: Settings) {
     )
       field.value = String(value);
   }
+  refreshScales();
 }
 function download(bytes: Uint8Array, name: string, type: string) {
   const url = URL.createObjectURL(
@@ -576,6 +595,7 @@ async function sample(
   }
 }
 form.addEventListener("input", (event) => {
+  refreshScales();
   if (event.target === titleField) titleIsSampleCopy = false;
   titleGuidance();
   // The initial render reads the current controls after the example decodes.
