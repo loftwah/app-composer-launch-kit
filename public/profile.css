@@ -183,6 +183,13 @@ header nav [aria-current] {
 #return[hidden] {
   display: none;
 }
+@media (min-width: 731px) {
+  .live-preview {
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+    scroll-padding-block: 12px;
+  }
+}
 @media (max-width: 1000px) {
   .profile-workspace {
     grid-template-columns: minmax(0, 1fr) 300px;
