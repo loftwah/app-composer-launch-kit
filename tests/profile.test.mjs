@@ -1049,6 +1049,7 @@ test("comparison, chosen card and direct preset keep the same banner crop and PN
       .locator(".comparison")
       .nth(PRESETS.findIndex((p) => p.id === "artwork"));
     await artwork.click();
+    await page.waitForSelector("#comparisons:empty", { state: "attached" });
     assert.equal(await page.inputValue("#banner-fit"), "contain");
     const selected = JSON.parse(await page.textContent("#technical"));
     await page.click('[data-preset="artwork"]');

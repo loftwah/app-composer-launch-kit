@@ -5,7 +5,7 @@ import { verifyBuildArtifacts } from "./build-identity.mjs";
 export const accountId = "1003dc1d93af0ebea56b2f1252f89627";
 export function checkTarget(output, worker) {
   assert.deepEqual(output, {
-    producer: { name: "cf", version: "1.1.0" },
+    producer: { name: "cf", version: "1.4.0" },
     settings: { accountId },
     buildContext: { isPreview: false, mode: "production" },
   });
